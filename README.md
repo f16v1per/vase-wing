@@ -1,3 +1,5 @@
+<img src="docs/icon.png" width="120" alt="Vase Wing icon: a wing section drawn as one line">
+
 # Vase Wing
 
 Turns a solid 3D model of a wing into one that prints in **spiral vase mode**: one unbroken line per layer, with crossing ribs inside and tubes for the spars.
@@ -65,7 +67,7 @@ Development was on Windows. The automatic tests also run on Linux. Strength has 
 | `vase_wing.py` | The OrcaSlicer plugin. It also holds the rib planner that the converter uses |
 | `vase_convert.py` | The converter |
 | `AGENTS.md` | Short instructions for AI agents that run the converter |
-| `docs/` | The two guides and their pictures |
+| `docs/` | The two guides, their pictures, and the icon |
 | `tests/` | Automatic checks, run on every push |
 
 ## Related
