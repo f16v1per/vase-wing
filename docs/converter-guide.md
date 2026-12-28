@@ -150,4 +150,4 @@ These values show how the options work. They are not recommended sizes. The To s
 
 ## macOS and Linux
 
-Install uv with the command on [its website](https://docs.astral.sh/uv/getting-started/installation/). Open a terminal in the folder that holds `vase_convert.py`, and use the same `uv run` commands with your own file paths. The tool has only been run on Windows.
+Install uv with the command on [its website](https://docs.astral.sh/uv/getting-started/installation/). Open a terminal in the folder that holds `vase_convert.py`, and use the same `uv run` commands with your own file paths. On Linux, only the automatic tests have been run. macOS has not been tried.

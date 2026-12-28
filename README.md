@@ -56,7 +56,7 @@ It is not made for fuselages. A wing that splits into pieces near its end, such 
 - **Converter:** four parts in both Bambu Studio 02.09 and OrcaSlicer 2.5.4, from the command line. Each gave one line per layer.
 - **Plugin:** its layers were sliced in OrcaSlicer 2.5.4 as a model, and the plugin was run against a stand-in for OrcaSlicer. Earlier versions have been used in the real OrcaSlicer window.
 
-It has only been run on Windows. Strength has not been tested.
+Development was on Windows. The automatic tests also run on Linux. Strength has not been tested.
 
 ## Files
 
