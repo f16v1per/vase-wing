@@ -1,0 +1,76 @@
+# Guide for AI agents
+
+`vase_convert.py` turns a solid wing or tail panel (STL or 3MF, millimetres) into a solid that prints as one continuous line in spiral vase mode. It adds the crossing ribs, joins spar tubes and pockets to the skin, and checks every layer.
+
+**Run the script. Do not read the mesh, or rebuild this geometry yourself.** Each command prints one JSON object.
+
+## Use it when
+
+- The part is one closed, solid wing or tail panel, without modelled infill, ribs, or hollow skin.
+- It can print standing on end, with the span pointing up.
+
+Do not use it for fuselages, or for parts that are already hollow. STEP files must be exported to STL or 3MF first.
+
+## Commands
+
+Keep `vase_convert.py` and `vase_wing.py` in the same folder. With `uv`, the packages install themselves:
+
+```text
+uv run vase_convert.py inspect wing.stl
+uv run vase_convert.py convert wing.stl -o wing_vase.3mf --preview
+uv run vase_convert.py preview wing_vase.3mf
+```
+
+Without `uv`: `pip install numpy shapely trimesh manifold3d scipy matplotlib`, then use `python` in place of `uv run`.
+
+A 225 mm panel takes roughly 25 to 45 seconds to convert. `inspect` takes a few seconds. Convert directly if the part is clearly a wing panel.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--rib-spacing MM [MM]` | 25 | Distance between ribs along the chord. Larger is lighter |
+| `--rib-angle DEG [DEG]` | 45 -45 | Angle from the span, up to 60. One value makes one set of ribs |
+| `--rib-strip MM` | 2 | Rib kept along the skin beside the lightening holes |
+| `--solid-ribs` | off | No lightening holes |
+| `--seam-zigzag PART` | 0.25 | Tube seams weave side to side by this part of the hole width, so they cannot unzip. 0 keeps them straight |
+| `--top-layers N` | 4 | 0 leaves the ends open. Close upward-facing ends with N layers of the same single line: the first runs skin to skin, then +45 and -45 degrees in turn. Holes stay open. 4 has been sliced, not printed. Use the slicer's layer height |
+| `--bottom-layers N` | 3 | Solid bottom layers the slicer will print. The last one is filled by the line itself, with a small loose patch at the wing's edge, so the slicer starts every later layer at that edge. Without it a start can ride along a rib and hop half way round the loop, which prints as a one-layer gap. The 3MF stores N. If the file is imported as geometry, or is an STL, set N in the slicer by hand. 0 turns this off |
+| `--no-stagger` | off | Keep equal rib spacings exactly. By default the second is widened so the ribs do not all cross on one layer, which printed as a weak line |
+| `--up` | auto | CAD direction that points up in the print. Write negatives as `--up=-x` |
+| `--layer-height`, `--line-width` | 0.2, 0.45 | Match the slicer profile |
+| `--slit MM` | 0.11 | Gap between the two lines of a rib. 0.02 puts them closer together, which should fuse better, but needs a slice gap closing radius of 0.004 or the ribs vanish. A 3MF stores that value, and Bambu Studio and OrcaSlicer use it if the file is opened as a project, not imported as geometry. For an STL, set it by hand |
+| `--original-coords` | off | Keep the CAD position, for checking fit in an assembly |
+| `--preview` | off | Save a PNG with the rib layout and three nozzle paths |
+| `--no-tie` | off | Refuse a panel that splits into pieces instead of tying it together |
+| `--force` | off | Replace an existing output file |
+
+## Reading the result
+
+| Exit code | Meaning | What to do |
+|---|---|---|
+| 0 | Converted, and every layer is one line | Pass on `notes` and `slicer` to the user |
+| 2 | This part or setting does not work | Follow `try`. If it still fails after two attempts, show the user `reason` |
+| 1 | Wrong input, or an internal error | Correct the input named in `reason` |
+
+Always tell the user about these `notes`:
+
+- **CUT OFF AFTER PRINTING**: a strip was added to hold separate pieces together. It is not part of the wing.
+- **Walls that start over air**: short lengths that may sag. Give the heights so they can check the slicer preview.
+
+`estimated_weight_g` covers the walls only. The solid bottom layers, brim, and purge are extra.
+
+## Slicer settings
+
+Spiral vase on, the same number of bottom layers as `--bottom-layers` (3), no supports, and the layer height and line width used here. Do not also select the Vase Wing plugin: the ribs are already in the model.
+
+## Limits
+
+- The output is a mesh. Make design changes in the original CAD model, then convert again.
+- A panel that splits into pieces and joins again across more than 10 mm, or splits twice, is refused.
+- The check covers the nozzle path, not strength. One wing has been printed with an earlier version: it came out complete, but its straight spar seams split easily and it had weak lines at the rib crossings. The zigzag seams and staggered ribs meant to fix this have only been sliced, so recommend a short test section first.
+
+## Changing this repository
+
+- `vase_wing.py` is both the OrcaSlicer plugin and the planner that `vase_convert.py` imports. It must stay one file that OrcaSlicer can install, using only `numpy` and `shapely`.
+- Raise the version in its header with every change to its behaviour.
+- Run `uv run tests/test_vase_wing.py`. It covers the geometry, not the slicers, so also slice a real wing in Bambu Studio and OrcaSlicer, and look for travel moves above the bottom layers.
+- Say plainly what has been sliced, printed, or neither. Do not commit wings that belong to someone else.

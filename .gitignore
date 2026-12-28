@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+*.stl
+*.3mf
+*.gcode
+*.lock
