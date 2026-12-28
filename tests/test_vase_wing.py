@@ -56,15 +56,15 @@ def test_refuses_lying_down(tmp):
 
 
 def test_thin_triangles_keep_mesh_closed(tmp):
-    """A closed mesh with an almost flat triangle must load. Such triangles were once dropped, which opened the mesh."""
+    """A closed mesh with a completely flat triangle must load. Such triangles were once dropped, which opened the mesh."""
     m = trimesh.creation.box((50, 50, 50))
     a, b, c = m.faces[0]
-    # split the longest edge of the first face, then nudge the new corner by almost nothing
+    # split the longest edge of the first face, and close the seam with a triangle of no height
     e = max([(a, b), (b, c), (c, a)], key=lambda q: np.linalg.norm(m.vertices[q[0]] - m.vertices[q[1]]))
     mid, k = (m.vertices[e[0]] + m.vertices[e[1]]) / 2, len(m.vertices)
     rest = next(v for v in (a, b, c) if v not in e)
     faces = m.faces.tolist()[1:] + [[e[0], k, rest], [k, e[1], rest], [e[0], e[1], k]]
-    t = trimesh.Trimesh(np.vstack([m.vertices, mid + 1e-4 * (m.vertices[rest] - mid) / 35]), faces, process=False)
+    t = trimesh.Trimesh(np.vstack([m.vertices, mid]), faces, process=False)
     assert t.is_watertight and not t.nondegenerate_faces().all()
     t.export(tmp / "thin.ply")
     assert vc.load(tmp / "thin.ply").is_watertight
