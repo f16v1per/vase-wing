@@ -48,7 +48,7 @@ Change these in the plugin's **Config** tab, then slice again. The names must st
 | `rib_angle_1`, `rib_angle_2` | 45, -45 | Lean of each set from vertical, up to 60° either way |
 | `lightening_holes` | true | Opens the ribs between crossings, which saves weight |
 | `rib_strip` | 2 | Rib kept along the skin beside those openings, in mm |
-| `slit_width` | 0.05 | Distance between the two lines of a rib, in mm. Smaller puts them closer together |
+| `slit_width` | 0.05 | Distance between the two lines of a rib, in mm. Smaller puts them closer together. 0.02 has worked well for the author in files made with the converter |
 | `seam_zigzag` | 0.25 | How far the seam that joins a spar hole to the skin weaves from side to side, as a part of the hole's width. 0 keeps it straight |
 | `stagger_crossings` | true | Widens the second spacing a little, so the ribs do not all cross on one layer |
 | `top_layers` | 4 | Layers that close upward-facing ends. 0 leaves them open |

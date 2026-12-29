@@ -51,7 +51,7 @@ Set these in the plugin's **Config** tab, or add them to the converter's command
 | Lean of the ribs from the span, up to 60° | `rib_angle_1`, `rib_angle_2` | `--rib-angle 45 -45` | 45 and -45 |
 | Openings in the ribs, to save weight | `lightening_holes` | `--solid-ribs` turns them off | On |
 | Rib kept along the skin beside the openings, in mm | `rib_strip` | `--rib-strip` | 2 |
-| Gap between the two lines of a rib, in mm. Smaller puts them closer together | `slit_width` | `--slit` | 0.05 in the plugin, 0.11 in the converter |
+| Gap between the two lines of a rib, in mm. Smaller puts them closer together | `slit_width` | `--slit` | 0.05 in the plugin, 0.11 in the converter. **Recommended: 0.02**, which has worked well for the author |
 | How far spar hole seams weave from side to side, as a part of the hole's width. 0 is straight | `seam_zigzag` | `--seam-zigzag` | 0.25 |
 | Keeping the ribs from all crossing on one layer | `stagger_crossings` | `--no-stagger` turns it off | On |
 | Layers that close the top. 0 leaves it open | `top_layers` | `--top-layers` | 4 |

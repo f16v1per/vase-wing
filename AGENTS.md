@@ -37,7 +37,7 @@ A 225 mm panel takes roughly 25 to 45 seconds to convert. `inspect` takes a few 
 | `--no-stagger` | off | Keep equal rib spacings exactly. By default the second is widened so the ribs do not all cross on one layer, which printed as a weak line |
 | `--up` | auto | CAD direction that points up in the print. Write negatives as `--up=-x` |
 | `--layer-height`, `--line-width` | 0.2, 0.45 | Match the slicer profile |
-| `--slit MM` | 0.11 | Gap between the two lines of a rib. 0.02 puts them closer together, which should fuse better, but needs a slice gap closing radius of 0.004 or the ribs vanish. A 3MF stores that value, and Bambu Studio and OrcaSlicer use it if the file is opened as a project, not imported as geometry. For an STL, set it by hand |
+| `--slit MM` | 0.11 | Gap between the two lines of a rib. 0.02 is recommended and has worked well for the author. It puts the lines closer together, but needs a slice gap closing radius of 0.004 or the ribs vanish. A 3MF stores that value, and Bambu Studio and OrcaSlicer use it if the file is opened as a project, not imported as geometry. For an STL, set it by hand |
 | `--original-coords` | off | Keep the CAD position, for checking fit in an assembly |
 | `--preview` | off | Save a PNG with the rib layout and three nozzle paths |
 | `--no-tie` | off | Refuse a panel that splits into pieces instead of tying it together |
