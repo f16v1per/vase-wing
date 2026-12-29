@@ -36,6 +36,29 @@ uv run vase_convert.py convert "wing.stl" -o "wing vase.3mf" --line-width 0.42 -
 
 Set `--line-width` to your slicer's outer wall width. Open the result **as a project**, and turn on **Spiral vase**.
 
+> [!IMPORTANT]
+> **Converter users: check the slice gap closing radius.** With `--slit 0.02`, it must be **0.004 mm**. At the usual 0.049 mm, the slicer seals the slits and **the ribs disappear**. The 3MF stores the right value if you open it **as a project**. If you import only the geometry, or use an STL, set it yourself.
+>
+> The OrcaSlicer plugin does not need this. It adds the ribs after OrcaSlicer has closed small gaps.
+
+## Settings
+
+Set these in the plugin's **Config** tab, or add them to the converter's command.
+
+| What it changes | Plugin | Converter | Default |
+|---|---|---|---|
+| Distance between ribs, in mm. Larger is lighter | `rib_spacing_1`, `rib_spacing_2` | `--rib-spacing 25 25` | 25 for both sets |
+| Lean of the ribs from the span, up to 60° | `rib_angle_1`, `rib_angle_2` | `--rib-angle 45 -45` | 45 and -45 |
+| Openings in the ribs, to save weight | `lightening_holes` | `--solid-ribs` turns them off | On |
+| Rib kept along the skin beside the openings, in mm | `rib_strip` | `--rib-strip` | 2 |
+| Gap between the two lines of a rib, in mm. Smaller puts them closer together | `slit_width` | `--slit` | 0.05 in the plugin, 0.11 in the converter |
+| How far spar hole seams weave from side to side, as a part of the hole's width. 0 is straight | `seam_zigzag` | `--seam-zigzag` | 0.25 |
+| Keeping the ribs from all crossing on one layer | `stagger_crossings` | `--no-stagger` turns it off | On |
+| Layers that close the top. 0 leaves it open | `top_layers` | `--top-layers` | 4 |
+| Solid layers at the bottom. Must match the slicer | `bottom_layers`, follows the slicer | `--bottom-layers` | 3 |
+| Tying separate pieces together with a strip that you cut off | `bridge_islands` | `--no-tie` turns it off | On |
+| Line width and layer height, in mm. Must match the slicer | Read from the slicer | `--line-width`, `--layer-height` | 0.45 and 0.2 in the converter |
+
 ## What your wing needs
 
 - One closed, **solid** wing or tail panel, in millimetres: no modelled ribs, infill, or hollow skin.

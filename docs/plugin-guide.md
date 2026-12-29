@@ -57,6 +57,8 @@ Change these in the plugin's **Config** tab, then slice again. The names must st
 
 The defaults are starting points that sliced correctly. They are not tested for strength.
 
+**Slice gap closing radius:** you do not need to change it for the plugin. It only matters for files made with the [converter](converter-guide.md).
+
 **A changed setting seems to do nothing?** Check that it was saved, and slice again. The end of the exported G-code lists the settings that were used, on a line that starts with `; Vase Wing: Settings used`.
 
 **After an update,** your saved settings stay as they were. New settings use their defaults until you add them.

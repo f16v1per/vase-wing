@@ -1,0 +1,37 @@
+**Print solid wing models in spiral vase mode.** Vase Wing cuts thin slits into each layer, so the single vase line also draws crossing ribs, joins spar holes and pockets to the skin, and closes the top. Your model file is not changed.
+
+## How to use
+
+1. Load a **solid** wing panel: no modelled ribs, infill, or hollow skin.
+2. Stand it on end, with the span pointing up.
+3. Turn on **Spiral vase**, and set **Bottom shell layers** to 3.
+4. Select **Vase Wing** as the slicing pipeline plugin, and slice.
+5. Check in the preview that the ribs are there.
+
+## Settings
+
+Change these in the plugin's **Config** tab, then slice again.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `rib_spacing_1`, `rib_spacing_2` | 25, 25 | Distance between ribs in each set, in mm. Larger is lighter. 0 turns a set off |
+| `rib_angle_1`, `rib_angle_2` | 45, -45 | Lean of each set from vertical, up to 60 degrees either way |
+| `lightening_holes` | true | Opens the ribs between crossings to save weight |
+| `rib_strip` | 2 | Rib kept along the skin beside those openings, in mm. Larger is heavier |
+| `slit_width` | 0.05 | Gap between the two lines of a rib, in mm. Smaller puts them closer together |
+| `seam_zigzag` | 0.25 | How far spar hole seams weave from side to side, as a part of the hole's width. 0 is straight |
+| `stagger_crossings` | true | Keeps ribs from all crossing on one layer, which can print as a weak line |
+| `top_layers` | 4 | Layers that close the top. 0 leaves it open |
+| `bottom_layers` | 3 | Follows your Bottom shell layers setting. 0 turns off the fix that starts each layer away from the ribs |
+| `bridge_islands` | true | Ties separate pieces together with a strip that you cut off after printing |
+| `enabled` | true | Turns the plugin off without removing it |
+
+## Slice gap closing radius
+
+**This plugin:** no change needed. It adds the ribs after OrcaSlicer has closed small gaps.
+
+**Using Bambu Studio?** It has no plugins, so use the free converter in the [GitHub repository](https://github.com/f16v1per/vase-wing). With its 0.02 mm slits you **must** set **Slice gap closing radius to 0.004 mm**, or the slicer seals the slits and the ribs disappear. The converted 3MF stores this value, but it is lost if you import only the geometry.
+
+## Before you print
+
+**Experimental.** One wing has been printed, with an earlier version. Print a short piece first. It has only been used in OrcaSlicer on Windows so far.
