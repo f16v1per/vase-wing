@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import trimesh
-from shapely.affinity import scale
+from shapely.affinity import rotate, scale
 from shapely.geometry import Point, Polygon, box
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -213,6 +213,33 @@ def test_small_tabs_are_closed(_):
         for tab in tabs.geoms:                        # how much of the tab the line covers
             part = line.exterior.buffer(0.215).intersection(tab).area / tab.area
             assert part > 0.8 if i >= 12 else part < 0.7, (i, part)
+
+
+def test_pocket_floor_is_closed_around_a_tube(_):
+    """A pocket opens through one skin, with a tube in its floor and an undercut. Behind both, the floor was once open."""
+    zs = (np.arange(90) + 0.5) * 0.2
+    solid = vc.section(wing(chord=160.0), [15.0])[0]  # its spar holes are at x = 36 and 75
+    pocket = box(24, -20, 50, 0).union(box(21, 0, 53, 5))
+    out, _ = vc.core.plan([solid] * 60 + [solid.difference(pocket)] * 30, zs, 0.42, {**vc.core.DEFAULTS, "top_layers": 3})
+    floor = solid.intersection(pocket).buffer(-0.3)
+    for g in out[57:60]:
+        line = max(vc.core.parts(g.buffer(-0.21, join_style=2)), key=lambda q: q.area).exterior
+        gaps = floor.difference(line.buffer(0.25)).buffer(-0.3).buffer(0.3)
+        assert gaps.area < 0.04 * floor.area, (gaps.area, floor.area)
+
+
+def test_ribs_reach_the_tubes(_):
+    """Ribs beside a tube must touch it. Lightening holes, and the break at a seam, once left most of them short."""
+    zs = (np.arange(300) + 0.5) * 0.2
+    solid = vc.section(wing(), [15.0])[0]
+    rec = {}
+    vc.core.plan([solid] * 300, zs, 0.42, {**vc.core.DEFAULTS, "top_layers": 0, "bottom_layers": 0}, rec)
+    tubes = [Polygon(r) for r in rotate(solid, -rec["turn"], origin=(0, 0)).interiors]
+    touch = []
+    for k, rows in rec["slits"].items():
+        for _, x, y0, y1 in rows if k[0] == "rib" else []:
+            touch += [box(x - 0.01, y0, x + 0.01, y1).distance(t) < 0.68 for t in tubes if t.bounds[0] < x < t.bounds[2]]
+    assert len(touch) > 100 and np.mean(touch) > 0.75, (len(touch), np.mean(touch))
 
 
 def test_convert_rib_height_range(tmp):

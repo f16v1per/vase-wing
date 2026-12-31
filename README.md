@@ -105,6 +105,10 @@ It is not made for fuselages. A wing that splits into pieces near its end, such 
 
 **Version 0.4.6, ribs stay clear of the layer start and of the zigzag seams, and small tabs are closed at the top:** checked with the automatic tests, a simulation of the slicer's start on three real wings, and the converter on two of them. One wing with tabs was sliced in the real OrcaSlicer window at the default settings with 4 bottom layers: its layer starts do not jump, and its tabs are closed. It has not been printed.
 
+**Version 0.4.7, closed faces have no openings behind tubes or in undercut corners:** checked with the automatic tests and the planner on three real wings. The converter still refuses one of them, for one layer at the floor of its pocket. It has not been sliced or printed.
+
+**Version 0.4.8, ribs beside a spar tube reach its wall:** checked with the automatic tests and the planner on four real wings. It has not been sliced or printed.
+
 Development was on Windows. The automatic tests also run on Linux. Strength has not been tested.
 
 ## Files

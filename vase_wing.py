@@ -6,7 +6,7 @@
 # name = "Vase Wing"
 # description = "Turns a solid wing panel, standing on end, into one that prints in spiral vase mode with ribs and spar tubes."
 # author = "f16v1per"
-# version = "0.4.6"
+# version = "0.4.8"
 # type = "slicing-pipeline"
 # ///
 """Vase Wing: print an ordinary solid wing panel in spiral vase mode.
@@ -45,6 +45,7 @@ DEFAULTS = {
 }
 MIN_THICK = 3.0
 MAX_BRIDGE = 10.0         # mm a tie or wall may span over air
+SHORT_BRIDGE = 6.0        # mm a rib between the skin and a hole may span over air
 MAX_STAGGER = 0.15        # most that the second rib spacing is widened, as a part of it
 MAX_SWEEP = 3.0           # mm, widest zigzag of a seam
 MAX_ANGLE = 60.0          # steeper ribs would overhang too far from one layer to the next
@@ -494,22 +495,23 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
 
     def rib(xf, opened, i_from=0, i_to=n):
         ids_[0] += 1
-        dl = du = 0.0
+        rows = {}                                     # layer: x, both skins, both full lengths, and which ends rest on a hole
         for i in range(i_from, i_to):
             x = xf(zs[i])
-            nl = nu = 0.0
             if xs[i, 0] + 1.5 < x < xs[i, 2] - 1.5:
                 c = column(F[i], x)
                 if c and c[-1][1] - c[0][0] >= MIN_THICK and min(q[1] - q[0] for q in c) > gap:
                     y0, y1 = c[0][0], c[-1][1]
                     mid = (y0 + y1) / 2
                     top, bot = min(mid - gap / 2, c[0][1] - gap), max(mid + gap / 2, c[-1][0] + gap)
+                    free = top, bot
                     for a in column(near[i], x):
                         if a[1] > y0:
                             top = min(top, a[0])
                     for a in column(near_up[i], x):
                         if a[0] < y1:
                             bot = max(bot, a[1])
+                    on = top < free[0], bot > free[1]
                     for a in column(apart[i], x):
                         if a[1] > y0:
                             top = min(top, a[0])
@@ -519,15 +521,26 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                     for p in starts[i]:               # a layer that starts on a rib rides along it and skips a part of the wing
                         if abs(p.x - x) < 1.5 * lw:
                             nl, nu = (0.0, nu) if p.y < mid else (nl, 0.0)
-                    cut = opened(zs[i])
-                    nl, nu = min(nl, max(stub, nl - cut)), min(nu, max(stub, nu - cut))
-                    if i > i_from or i_from > 0:
-                        nl, nu = min(nl, dl + dz[i]), min(nu, du + dz[i])
-                    if nl > 0.25:
-                        ribs[i].append((ids_[0], x, y0, nl))
-                    if nu > 0.25:
-                        ribs[i].append((-ids_[0], x, y1, nu))
-            dl, du = nl, nu
+                    rows[i] = x, (y0, y1), (nl, nu), on
+        for e in (0, 1):
+            ahead, reach = {}, None                   # height left until the rib meets a hole, so that it has grown to full length there
+            for i in range(i_to - 1, i_from - 1, -1):
+                if i in rows and rows[i][3][e]:
+                    reach = zs[i]
+                ahead[i] = 1e9 if reach is None else reach - zs[i]
+            last = 0.0
+            for i in range(i_from, i_to):
+                d = 0.0
+                if i in rows:
+                    x, skin, full, on = rows[i]
+                    d = min(full[e], max(stub, full[e] - min(opened(zs[i]), ahead[i])))
+                    # a short rib that ends on a hole is held at both ends, so it may start at once.
+                    # Any other grows at 45 degrees, and so does every rib where rib_start_z begins them
+                    if (i > i_from or i_from > 0) and not (on[e] and d <= SHORT_BRIDGE and (i_from == 0 or zs[i] - zs[i_from] >= d)):
+                        d = min(d, last + dz[i])
+                    if d > 0.25:
+                        ribs[i].append((ids_[0] if e == 0 else -ids_[0], x, skin[e], d))
+                last = d
 
     span = zs[-1]
     for s, (lean, p) in enumerate(sets):
@@ -570,14 +583,25 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
         found, (x0, _, x1, _) = [], f_.bounds
         for j in range(math.ceil((x0 + 0.1) / pitch - half), int((x1 - 0.1) / pitch - half) + 1):
             x = (j + half) * pitch
-            edge = [q for c in column(o_, x) for q in c]
+            spans = column(o_, x)
+            edge = [q for c in spans for q in c]
             for y0, y1 in column(f_, x):
                 free0, free1 = min(abs(y0 - q) for q in edge) < 0.05, min(abs(y1 - q) for q in edge) < 0.05
                 ins = [[q for q in column(r_, w) if q[1] > y0 and q[0] < y1] for w in (x - hs, x + hs)]
                 if not all(ins):
                     continue
                 lo_, hi_ = max([y0] + [q[0][0] for q in ins]), min([y1] + [q[-1][1] for q in ins])
-                walls = [a for a in column(b_, x) if a[1] > y0 and a[0] < y1]
+                every = column(b_, x)
+                walls = [a for a in every if a[1] > y0 and a[0] < y1]
+                # A part of the face with no skin of its own, such as behind a tube: come in from the skin beyond it
+                skin0, skin1 = next(((a, c) for a, c in spans if a - 0.05 <= y0 and y1 <= c + 0.05), (y0, y1))
+                reach0 = not free0 and y0 - skin0 <= MAX_BRIDGE and not any(a[1] > skin0 and a[0] < y0 for a in every)
+                reach1 = not free1 and skin1 - y1 <= MAX_BRIDGE and not any(a[1] > y1 and a[0] < skin1 for a in every)
+                if walls or not (free0 or free1):
+                    if reach0 and (walls or not reach1 or y0 - skin0 <= skin1 - y1):
+                        y0, free0 = skin0, True
+                    if reach1 and (walls or not free0):
+                        y1, free1 = skin1, True
                 ends = []
                 if walls:                             # up to the hole from one side, and down to it from the other
                     ends = [(y0 - 1, min(walls[0][0], hi_))] * free0 + [(max(walls[-1][1], lo_), y1 + 1)] * free1
@@ -591,11 +615,15 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                         found.append((ids_[0], affinity.rotate(box(x - hs, a, x + hs, c), -lean_, origin=(0, 0))))
         return found
 
+    def bare(face, block, new):
+        """The part of a face that these slits leave open."""
+        g = face.difference(unary_union([block] + [q.buffer(pitch / 2 + 0.05, join_style=2) for _, q in new]))
+        return g.buffer(-0.4, join_style=2).buffer(0.4, join_style=2)
+
     def comb_all(i, face, block, turned, half, least):
         """Diagonal slits. Strips that no diagonal reaches, such as beside a pocket, get straight ones first."""
         new = comb(i, face, block, turned, half)
-        missed = face.difference(unary_union([block] + [q.buffer(pitch / 2 + 0.05, join_style=2) for _, q in new]))
-        missed = parts(missed.buffer(-0.4, join_style=2).buffer(0.4, join_style=2), least)
+        missed = parts(bare(face, block, new), least)
         if missed:
             zone = unary_union([box(q.bounds[0] - 0.3, -1e4, q.bounds[2] + 0.3, 1e4) for q in missed])
             new = comb(i, face.intersection(zone), block, 0, half)
@@ -632,6 +660,9 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                 new = comb(i, face, block, 0, half)
             else:
                 new = comb_all(i, face, block, turned, half, 8.0)
+                if bare(face, block, new).area > 5:   # around tubes and pockets another pattern may leave less open
+                    new = min([new, comb_all(i, face, block, -turned, half, 8.0), comb(i, face, block, 0, half)],
+                              key=lambda c: bare(face, block, c).area)
             combs += new
         before = now
         if combs:
