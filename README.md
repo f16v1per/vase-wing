@@ -26,7 +26,16 @@ You model an ordinary solid wing. Vase Wing cuts thin slits into it, so the sing
 
 ## Quick start
 
-**Plugin:** in OrcaSlicer, open **File > Plugins**, install `vase_wing.py` as a local plugin, and activate it. Stand the solid wing on end, turn on **Spiral vase**, select **Vase Wing** as the slicing pipeline plugin, and slice.
+**Plugin:**
+
+1. In OrcaSlicer, click the menu button beside **File**, choose **Plugins**, install `vase_wing.py` as a local plugin, and activate it.
+2. Stand the solid wing on end. In the process settings, open the **Others** tab and turn on **Spiral vase**.
+3. **Do not skip this:** scroll almost to the bottom of the same tab. Under **Slicing Pipeline Plugin**, click **Add plugin** and choose **Vase Wing**. Without this step you get no ribs, and no error.
+4. Slice.
+
+<img src="docs/orca-slicing-pipeline.png" width="436" alt="The bottom of the Others tab in OrcaSlicer, with Vase Wing added under Slicing Pipeline Plugin">
+
+The [plugin guide](docs/plugin-guide.md) has pictures of every step.
 
 **Converter:** install [uv](https://docs.astral.sh/uv/), then run this in the folder with both scripts:
 
@@ -43,12 +52,13 @@ Set `--line-width` to your slicer's outer wall width. Open the result **as a pro
 
 ## Settings
 
-Set these in the plugin's **Config** tab, or add them to the converter's command.
+For the plugin, click **Configure** at the bottom of the **Others** tab. For the converter, add them to the command.
 
 | What it changes | Plugin | Converter | Default |
 |---|---|---|---|
 | Distance between ribs, in mm. Larger is lighter | `rib_spacing_1`, `rib_spacing_2` | `--rib-spacing 25 25` | 25 for both sets |
 | Lean of the ribs from the span, up to 60° | `rib_angle_1`, `rib_angle_2` | `--rib-angle 45 -45` | 45 and -45 |
+| Heights where the ribs begin and stop, in mm above the bed. 0 and 0 run them the full height | `rib_start_z`, `rib_end_z` | `--rib-start-z`, `--rib-end-z` | 0, 0 |
 | Openings in the ribs, to save weight | `lightening_holes` | `--solid-ribs` turns them off | On |
 | Rib kept along the skin beside the openings, in mm | `rib_strip` | `--rib-strip` | 2 |
 | Gap between the two lines of a rib, in mm. Smaller puts them closer together | `slit_width` | `--slit` | 0.05 in the plugin, 0.11 in the converter. **Recommended: 0.02**, which has worked well for the author |
@@ -80,6 +90,8 @@ It is not made for fuselages. A wing that splits into pieces near its end, such 
 
 - **Converter:** four parts in both Bambu Studio 02.09 and OrcaSlicer 2.5.4, from the command line. Each gave one line per layer.
 - **Plugin:** its layers were sliced in OrcaSlicer 2.5.4 as a model, and the plugin was run against a stand-in for OrcaSlicer. Earlier versions have been used in the real OrcaSlicer window.
+
+**Version 0.4.0, ribs in only part of the height:** one generated wing was sliced as a model in OrcaSlicer, from the command line. The plugin with these settings has not been confirmed in the real OrcaSlicer window. It has not been sliced in Bambu Studio or printed.
 
 Development was on Windows. The automatic tests also run on Linux. Strength has not been tested.
 

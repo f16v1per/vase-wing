@@ -128,6 +128,7 @@ Add these to the `convert` command. Add `--force` as well to replace the file yo
 | Closer ribs | `--rib-spacing 20` |
 | Ribs at other angles | `--rib-angle 30 -50` |
 | More rib along the skin | `--rib-strip 4` |
+| Ribs only between two heights in the print, in mm | `--rib-start-z 20 --rib-end-z 150` |
 | Ribs without openings | `--solid-ribs` |
 | Open ends, with no closing layers | `--top-layers 0` |
 

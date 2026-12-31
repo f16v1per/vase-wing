@@ -29,6 +29,7 @@ A 225 mm panel takes roughly 25 to 45 seconds to convert. `inspect` takes a few 
 |---|---|---|
 | `--rib-spacing MM [MM]` | 25 | Distance between ribs along the chord. Larger is lighter |
 | `--rib-angle DEG [DEG]` | 45 -45 | Angle from the span, up to 60. One value makes one set of ribs |
+| `--rib-start-z MM`, `--rib-end-z MM` | 0, 0 | Print heights where the ribs begin and stop. 0 and 0 run them the full height. Ribs that begin above the bed grow out of the skin at 45 degrees. Tube joins and the closed top are not affected |
 | `--rib-strip MM` | 2 | Rib kept along the skin beside the lightening holes |
 | `--solid-ribs` | off | No lightening holes |
 | `--seam-zigzag PART` | 0.25 | Tube seams weave side to side by this part of the hole width, so they cannot unzip. 0 keeps them straight |
