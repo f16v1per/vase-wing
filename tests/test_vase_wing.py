@@ -12,7 +12,8 @@ from pathlib import Path
 
 import numpy as np
 import trimesh
-from shapely.geometry import Point, Polygon
+from shapely.affinity import rotate, scale
+from shapely.geometry import Point, Polygon, box
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -80,6 +81,165 @@ def test_rib_height_range(_):
             assert "rib_" in str(e)
         else:
             raise AssertionError(f"{bad} was accepted")
+
+
+def test_stagger_is_capped(_):
+    """The second rib spacing is widened by 15% at most, and not at all when staggering is off."""
+    zs = (np.arange(150) + 0.5) * 0.2
+
+    def spacings(chord, **kw):
+        rec, lines = {}, {}
+        vc.core.plan(vc.section(wing(chord=chord), zs), zs, 0.42, {**vc.core.DEFAULTS, "top_layers": 0, "rib_spacing_1": 25, "rib_spacing_2": 25, **kw}, rec)
+        for (kind, k), rows in rec["slits"].items():
+            if kind == "rib":
+                lines.setdefault(abs(k), []).extend((zs[r[0]], r[1]) for r in rows)
+        found = {1: [], -1: []}
+        for r in lines.values():
+            z, x = np.array(r).T
+            if np.ptp(z) > 5:
+                lean, at = np.polyfit(z, x, 1)
+                found[round(lean)].append(at)
+        gaps = [np.diff(sorted(found[s])) for s in (1, -1)]
+        assert all(len(g) and np.ptp(g) < 0.01 for g in gaps), gaps
+        return [round(float(g[0]), 2) for g in gaps]
+
+    assert spacings(120) == [25, 28.75]
+    assert spacings(225) == [25, 27.78]
+    assert spacings(120, stagger_crossings=False) == [25, 25]
+
+
+def test_empty_top_layer(_):
+    """The slicer's last layer can lie level with the top face, where the section is empty. This once crashed on NaN."""
+    m = wing(span=11.0)                               # 0.2 mm first layer, then 0.16 mm: the last slice is at 11.0 mm
+    zs = [0.1] + [0.28 + 0.16 * k for k in range(68)]
+    S = vc.section(m, zs)
+    assert S[-1].is_empty and not S[-2].is_empty
+    out, _ = vc.core.plan(S, zs, 0.42, dict(vc.core.DEFAULTS))
+    ref, _ = vc.core.plan(S[:-1], zs[:-1], 0.42, dict(vc.core.DEFAULTS))
+    assert len(out) == len(zs) and out[-1].is_empty
+    assert all(a.equals(b) for a, b in zip(out, ref))
+    S[20] = Polygon()
+    try:
+        vc.core.plan(S, zs, 0.42, dict(vc.core.DEFAULTS))
+        assert False, "a gap inside the wing must be refused"
+    except vc.core.Refuse as e:
+        assert "No material found at 3.3 mm" in str(e), e
+
+
+def test_tabs_away_from_the_skin_are_tied(_):
+    """Two tabs in the middle of the end face, away from both skins, with a pocket that opens through one skin."""
+    zs = (np.arange(75) + 0.5) * 0.2
+    tabs = box(15, -1, 25, 1).union(box(85, -1, 95, 1))
+    for y in (-20, 0):                                # the pocket opens through the lower skin, then the upper
+        solid = vc.section(wing(), [15.0])[0].difference(box(45, y, 65, y + 20).intersection(box(0, -3, 120, 20) if y == 0 else box(0, -20, 120, 3)))
+        out, notes = vc.core.plan([solid] * 60 + [tabs] * 15, zs, 0.42, dict(vc.core.DEFAULTS))
+        assert any("CUT OFF AFTER PRINTING" in t for t in notes), notes
+        for g in out[60:]:
+            line = g.buffer(-0.215, join_style=2)
+            assert line.geom_type == "Polygon" and not line.interiors
+            assert line.intersects(box(16, -1, 20, 1)) and line.intersects(box(90, -1, 94, 1))
+
+
+def test_slot_behind_the_skin_is_kept(tmp):
+    """A 0.1 mm slot modelled just behind the nose adds a double wall. It once refused every layer."""
+    zs = (np.arange(40) + 0.5) * 0.2
+    solid = vc.section(wing(), [15.0])[0]
+    nose = solid.bounds[0]
+    slotted = solid.difference(box(nose + 0.1, -0.05, nose + 8.1, 0.05))
+    assert len(slotted.interiors) == 3
+    out, notes = vc.core.plan([slotted] * 40, zs, 0.42, dict(vc.core.DEFAULTS))
+    assert any("hairline slot" in t for t in notes), notes
+    for g in out[3:]:
+        line = g.buffer(-0.215, join_style=2)
+        assert line.geom_type == "Polygon" and not line.interiors
+        for x in (2, 5, 7.5):                         # the line runs along both sides of the slot
+            p = Point(nose + x, 0)
+            assert not g.intersects(p) and 0.2 < line.exterior.distance(p) < 0.3
+    trimesh.creation.extrude_polygon(slotted, 12).export(tmp / "slot.stl")
+    code, res = run("convert", tmp / "slot.stl", "-o", tmp / "slot.3mf", "--up", "z", "--line-width", 0.42)
+    assert code == 0 and res["layers_not_one_line"] == 0, res
+    g = vc.section(vc.load(tmp / "slot.3mf"), [6.1])[0]
+    assert len(vc.core.parts(g)) == 1 and not g.interiors
+
+
+def test_layers_start_clear_of_ribs(_):
+    """The wing grows with height, so its edge moves away from the start and ribs would pass over it."""
+    zs = (np.arange(200) + 0.5) * 0.2
+    solid = vc.section(wing(), [15.0])[0]
+    S = [scale(solid, 1 + 0.25 * i / 200, 1 + 0.25 * i / 200, origin=(60, 0)) for i in range(200)]
+    rec = {}
+    out, notes = vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "top_layers": 0}, rec)
+    assert any("clear of the ribs" in t for t in notes), notes
+    ribs = {}
+    for k, rows in rec["slits"].items():
+        for i, x, y0, y1 in rows if k[0] == "rib" else []:
+            ribs.setdefault(i, []).append(box(x - 0.01, y0, x + 0.01, y1))
+    ends = [min, max]
+    met = []
+    for end in ends:                                  # from either edge: the plan has to protect one of them
+        ring = out[3].buffer(-0.21, join_style=2).exterior
+        p, hit = Point(end(ring.coords)), 0
+        for i in range(3, 200):
+            ring = max(vc.core.parts(out[i].buffer(-0.21, join_style=2)), key=lambda g: g.area).exterior
+            p = ring.interpolate(ring.project(p))
+            hit += any(r.distance(p) < 0.42 for r in ribs.get(i, []))
+        met.append(hit)
+    assert min(met) == 0, met
+
+
+def test_ribs_stay_clear_of_seams(_):
+    """A rib running along a leg of a zigzag seam once shared its opening in the skin, or left a sliver beside it."""
+    zs = (np.arange(200) + 0.5) * 0.2
+    rec = {}
+    vc.core.plan([vc.section(wing(), [15.0])[0]] * 200, zs, 0.42, {**vc.core.DEFAULTS, "top_layers": 0}, rec)
+    seams, near = {}, []
+    for k, rows in rec["slits"].items():
+        for i, x, y0, y1 in rows if k[0] != "rib" else []:
+            seams.setdefault(i, []).append((x, y0, y1))
+    for k, rows in rec["slits"].items():
+        for i, x, y0, y1 in rows if k[0] == "rib" else []:
+            near += [abs(x - a) for a, b0, b1 in seams.get(i, []) if y0 < b1 and y1 > b0]
+    assert near and min(near) > 3 * 0.42 - 0.01, min(near)
+
+
+def test_small_tabs_are_closed(_):
+    """Tabs smaller than 40 mm2 were once left open at the top."""
+    zs = (np.arange(75) + 0.5) * 0.2
+    tabs = box(15, -1, 25, 1).union(box(85, -1, 95, 1))
+    out, _ = vc.core.plan([vc.section(wing(), [15.0])[0]] * 60 + [tabs] * 15, zs, 0.42, {**vc.core.DEFAULTS, "top_layers": 3})
+    for i, g in enumerate(out[60:]):
+        line = g.buffer(-0.215, join_style=2)
+        assert line.geom_type == "Polygon" and not line.interiors
+        for tab in tabs.geoms:                        # how much of the tab the line covers
+            part = line.exterior.buffer(0.215).intersection(tab).area / tab.area
+            assert part > 0.8 if i >= 12 else part < 0.7, (i, part)
+
+
+def test_pocket_floor_is_closed_around_a_tube(_):
+    """A pocket opens through one skin, with a tube in its floor and an undercut. Behind both, the floor was once open."""
+    zs = (np.arange(90) + 0.5) * 0.2
+    solid = vc.section(wing(chord=160.0), [15.0])[0]  # its spar holes are at x = 36 and 75
+    pocket = box(24, -20, 50, 0).union(box(21, 0, 53, 5))
+    out, _ = vc.core.plan([solid] * 60 + [solid.difference(pocket)] * 30, zs, 0.42, {**vc.core.DEFAULTS, "top_layers": 3})
+    floor = solid.intersection(pocket).buffer(-0.3)
+    for g in out[57:60]:
+        line = max(vc.core.parts(g.buffer(-0.21, join_style=2)), key=lambda q: q.area).exterior
+        gaps = floor.difference(line.buffer(0.25)).buffer(-0.3).buffer(0.3)
+        assert gaps.area < 0.04 * floor.area, (gaps.area, floor.area)
+
+
+def test_ribs_reach_the_tubes(_):
+    """Ribs beside a tube must touch it. Lightening holes, and the break at a seam, once left most of them short."""
+    zs = (np.arange(300) + 0.5) * 0.2
+    solid = vc.section(wing(), [15.0])[0]
+    rec = {}
+    vc.core.plan([solid] * 300, zs, 0.42, {**vc.core.DEFAULTS, "top_layers": 0, "bottom_layers": 0}, rec)
+    tubes = [Polygon(r) for r in rotate(solid, -rec["turn"], origin=(0, 0)).interiors]
+    touch = []
+    for k, rows in rec["slits"].items():
+        for _, x, y0, y1 in rows if k[0] == "rib" else []:
+            touch += [box(x - 0.01, y0, x + 0.01, y1).distance(t) < 0.68 for t in tubes if t.bounds[0] < x < t.bounds[2]]
+    assert len(touch) > 100 and np.mean(touch) > 0.75, (len(touch), np.mean(touch))
 
 
 def test_convert_rib_height_range(tmp):

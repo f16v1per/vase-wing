@@ -8,7 +8,7 @@ You model an ordinary solid wing. Vase Wing cuts thin slits into it, so the sing
 
 ![Rib layout and nozzle paths of a converted wing](docs/preview.png)
 
-*Illustration only: a generated test wing at the default settings.*
+*Illustration only: a generated test wing with ribs every 25 mm along the chord. The default is now 35.*
 
 > **Experimental.** One wing has been printed, with an earlier version. See [What has been tested](#what-has-been-tested). Print a short piece first.
 
@@ -56,15 +56,15 @@ For the plugin, click **Configure** at the bottom of the **Others** tab. For the
 
 | What it changes | Plugin | Converter | Default |
 |---|---|---|---|
-| Distance between ribs, in mm. Larger is lighter | `rib_spacing_1`, `rib_spacing_2` | `--rib-spacing 25 25` | 25 for both sets |
+| Distance between ribs along the chord, in mm. The gap between the ribs is this × cos(angle), so 24.7 mm at 35 and 45°. Larger is lighter | `rib_spacing_1`, `rib_spacing_2` | `--rib-spacing 35 35` | 35 for both sets |
 | Lean of the ribs from the span, up to 60° | `rib_angle_1`, `rib_angle_2` | `--rib-angle 45 -45` | 45 and -45 |
 | Heights where the ribs begin and stop, in mm above the bed. 0 and 0 run them the full height | `rib_start_z`, `rib_end_z` | `--rib-start-z`, `--rib-end-z` | 0, 0 |
 | Openings in the ribs, to save weight | `lightening_holes` | `--solid-ribs` turns them off | On |
 | Rib kept along the skin beside the openings, in mm | `rib_strip` | `--rib-strip` | 2 |
-| Gap between the two lines of a rib, in mm. Smaller puts them closer together | `slit_width` | `--slit` | 0.05 in the plugin, 0.11 in the converter. **Recommended: 0.02**, which has worked well for the author |
+| Gap between the two lines of a rib, in mm. Smaller puts them closer together | `slit_width` | `--slit` | 0.02 in the plugin, 0.11 in the converter. **Recommended: 0.02**, which has worked well for the author |
 | How far spar hole seams weave from side to side, as a part of the hole's width. 0 is straight | `seam_zigzag` | `--seam-zigzag` | 0.25 |
-| Keeping the ribs from all crossing on one layer | `stagger_crossings` | `--no-stagger` turns it off | On |
-| Layers that close the top. 0 leaves it open | `top_layers` | `--top-layers` | 4 |
+| Keeping the ribs from all crossing on one layer, by widening the second spacing up to 15% when both are equal | `stagger_crossings` | `--no-stagger` turns it off | On |
+| Layers that close the top. 0 leaves it open | `top_layers` | `--top-layers` | 3 |
 | Solid layers at the bottom. Must match the slicer | `bottom_layers`, follows the slicer | `--bottom-layers` | 3 |
 | Tying separate pieces together with a strip that you cut off | `bridge_islands` | `--no-tie` turns it off | On |
 | Line width and layer height, in mm. Must match the slicer | Read from the slicer | `--line-width`, `--layer-height` | 0.45 and 0.2 in the converter |
@@ -92,6 +92,22 @@ It is not made for fuselages. A wing that splits into pieces near its end, such 
 - **Plugin:** its layers were sliced in OrcaSlicer 2.5.4 as a model, and the plugin was run against a stand-in for OrcaSlicer. Earlier versions have been used in the real OrcaSlicer window.
 
 **Version 0.4.0, ribs in only part of the height:** one generated wing was sliced as a model in OrcaSlicer, from the command line. The plugin with these settings has not been confirmed in the real OrcaSlicer window. It has not been sliced in Bambu Studio or printed.
+
+**Version 0.4.1, second rib spacing widened by at most 15%, and new defaults (ribs every 35 mm, 3 closing layers, 0.02 mm slits in the plugin):** a 100 mm rectangle and one real wing were converted and sliced in OrcaSlicer 2.5.5, from the command line. The plugin has not been run in the real OrcaSlicer window with this change. It has not been sliced in Bambu Studio or printed.
+
+**Version 0.4.2, empty top layer no longer stops the plugin:** checked with the automatic tests and the planner only. It has not been sliced or printed.
+
+**Version 0.4.3, pieces that stand away from the skin are tied with short legs:** checked with the automatic tests, and two real wings pass the planner. The converter accepts one of them, and refuses the other for one layer well below the tie. It has not been sliced or printed.
+
+**Version 0.4.4, the plugin reads the bottom layer count from the profile, and hairline slots next to the skin are filled (changed in 0.4.5):** G-code from the real OrcaSlicer window showed 0.4.3 planning for 3 bottom layers while the profile printed 4, which left one-layer gaps. The fix was checked with the automatic tests, a stand-in for OrcaSlicer, and the planner on three real wings. It has not been sliced or printed.
+
+**Version 0.4.5, hairline slots modelled just behind the skin are kept as a double wall:** five parts were sliced in the real OrcaSlicer window. It has not been printed.
+
+**Version 0.4.6, ribs stay clear of the layer start and of the zigzag seams, and small tabs are closed at the top:** checked with the automatic tests, a simulation of the slicer's start on three real wings, and the converter on two of them. One wing with tabs was sliced in the real OrcaSlicer window at the default settings with 4 bottom layers: its layer starts do not jump, and its tabs are closed. It has not been printed.
+
+**Version 0.4.7, closed faces have no openings behind tubes or in undercut corners:** checked with the automatic tests and the planner on three real wings. The converter still refuses one of them, for one layer at the floor of its pocket. It has not been sliced or printed.
+
+**Version 0.4.8, ribs beside a spar tube reach its wall:** checked with the automatic tests and the planner on four real wings. It has not been sliced or printed.
 
 Development was on Windows. The automatic tests also run on Linux. Strength has not been tested.
 

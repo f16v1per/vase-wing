@@ -16,15 +16,15 @@ Under **Plugin Configuration**, at the bottom of the **Others** tab, click **Con
 
 | Setting | Default | What it does |
 |---|---|---|
-| `rib_spacing_1`, `rib_spacing_2` | 25, 25 | Distance between ribs in each set, in mm. Larger is lighter. 0 turns a set off |
+| `rib_spacing_1`, `rib_spacing_2` | 35, 35 | Distance between ribs in each set, in mm, measured along the chord. The gap between the ribs is this times cos(angle): 24.7 mm at 35 and 45 degrees. Larger is lighter. 0 turns a set off |
 | `rib_angle_1`, `rib_angle_2` | 45, -45 | Lean of each set from vertical, up to 60 degrees either way |
 | `rib_start_z`, `rib_end_z` | 0, 0 | Heights above the bed, in mm, where the ribs begin and stop. Ribs that begin above the bed grow out of the skin at 45 degrees. 0 and 0 run them the full height |
 | `lightening_holes` | true | Opens the ribs between crossings to save weight |
 | `rib_strip` | 2 | Rib kept along the skin beside those openings, in mm. Larger is heavier |
-| `slit_width` | 0.05 | Gap between the two lines of a rib, in mm. Smaller puts them closer together. 0.02 has worked well for the author in converted files |
+| `slit_width` | 0.02 | Gap between the two lines of a rib, in mm. Smaller puts them closer together |
 | `seam_zigzag` | 0.25 | How far spar hole seams weave from side to side, as a part of the hole's width. 0 is straight |
-| `stagger_crossings` | true | Keeps ribs from all crossing on one layer, which can print as a weak line |
-| `top_layers` | 4 | Layers that close the top. 0 leaves it open |
+| `stagger_crossings` | true | Keeps ribs from all crossing on one layer, which can print as a weak line. It widens the second spacing by up to 15% when both are equal. false keeps them equal |
+| `top_layers` | 3 | Layers that close the top. 0 leaves it open |
 | `bottom_layers` | 3 | Follows your Bottom shell layers setting. 0 turns off the fix that starts each layer away from the ribs |
 | `bridge_islands` | true | Ties separate pieces together with a strip that you cut off after printing |
 | `enabled` | true | Turns the plugin off without removing it |

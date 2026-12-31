@@ -75,24 +75,38 @@ In the **Others** tab, under **Plugin Configuration**, click **Configure** (4 in
 
 ![The plugin's settings, with rib_start_z, rib_end_z, and the Save button marked](orca-plugin-config.png)
 
-*This example has ribs only from 30 mm to 200 mm. The other values are the defaults.*
+*This example has ribs only from 30 mm to 200 mm. The other values are from an earlier version: the current defaults are in the table below.*
 
 | Setting | Default | What it does |
 |---|---|---|
 | `enabled` | true | Turns the plugin off without removing it |
-| `rib_spacing_1`, `rib_spacing_2` | 25, 25 | Distance between the ribs of each set along the chord, in mm. Larger is lighter. 0 turns a set off |
+| `rib_spacing_1`, `rib_spacing_2` | 35, 35 | Distance between the ribs of each set along the chord, in mm. Larger is lighter. 0 turns a set off. The gap between the ribs themselves is smaller: see [Rib spacing](#rib-spacing) |
 | `rib_angle_1`, `rib_angle_2` | 45, -45 | Lean of each set from vertical, up to 60° either way |
 | `rib_start_z`, `rib_end_z` | 0, 0 | Heights above the bed, in mm, where the ribs begin and stop. 0 and 0 run them the full height. See [Ribs in only part of the wing](#ribs-in-only-part-of-the-wing) |
 | `lightening_holes` | true | Opens the ribs between crossings, which saves weight |
 | `rib_strip` | 2 | Rib kept along the skin beside those openings, in mm |
-| `slit_width` | 0.05 | Distance between the two lines of a rib, in mm. Smaller puts them closer together. 0.02 has worked well for the author in files made with the converter |
+| `slit_width` | 0.02 | Distance between the two lines of a rib, in mm. Smaller puts them closer together |
 | `seam_zigzag` | 0.25 | How far the seam that joins a spar hole to the skin weaves from side to side, as a part of the hole's width. 0 keeps it straight |
-| `stagger_crossings` | true | Widens the second spacing a little, so the ribs do not all cross on one layer |
-| `top_layers` | 4 | Layers that close upward-facing ends. 0 leaves them open |
+| `stagger_crossings` | true | Widens the second spacing by up to 15% when both are equal, so the ribs do not all cross on one layer. See [Rib spacing](#rib-spacing) |
+| `top_layers` | 3 | Layers that close upward-facing ends. 0 leaves them open |
 | `bottom_layers` | 3 | Uses the slicer's own number of bottom layers. 0 turns off the fix that keeps layer starts away from the ribs |
 | `bridge_islands` | true | Ties separate pieces together with a strip that you cut off after printing |
 
 The defaults are starting points that sliced correctly. They are not tested for strength.
+
+### Rib spacing
+
+**Spacing is measured along the chord**, not square to the ribs. The gap between two parallel ribs is `spacing × cos(angle)`: at 45°, the default spacing of 35 gives a gap of 24.7 mm. For a gap of 25 mm at 45°, set the spacing to 35.36.
+
+**The second set is wider by default.** If both spacings are equal, `stagger_crossings` widens the second: by 15% on chords up to about six spacings long, and by less on longer ones. With the defaults, that makes 35 mm up to 40.25 mm. The rows of crossings then slope instead of lying level. This is on purpose: if the rows are level, all the ribs cross on the same few layers, which printed as weak lines around the wing.
+
+For equal spacing and level rows, set `stagger_crossings` to `false`, and print a short test piece to check for weak lines. If you set two different spacings yourself, they are used as they are.
+
+### Slits, tabs, and updates
+
+- **A slit you draw just behind the skin is kept.** If it is under 0.3 mm wide and within about 0.65 mm of the outside, the line runs in along one side and back along the other. This adds a double wall, for example inside the leading edge.
+- **Small tabs on the end of the wing** are tied together with a strip that you cut off after printing, and closed at the top.
+- **After you update the plugin, restart OrcaSlicer and slice again.** It can otherwise reuse the layers that the old version made.
 
 ### Ribs in only part of the wing
 
