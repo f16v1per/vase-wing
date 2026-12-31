@@ -5,7 +5,7 @@
 """Convert a solid wing or tail panel into one that prints in spiral vase mode.
 
     python vase_convert.py inspect wing.stl
-    python vase_convert.py convert wing.stl -o wing_vase.3mf --rib-spacing 25 --rib-angle 45 -45
+    python vase_convert.py convert wing.stl -o wing_vase.3mf --rib-spacing 35 --rib-angle 45 -45
     python vase_convert.py preview wing_vase.3mf
 
 Every command prints one JSON object. Exit code: 0 worked, 2 this part cannot be converted
@@ -349,7 +349,7 @@ def advice(text):
     if "other end" in t:
         return "Convert again with --up pointing the opposite way."
     if "cannot be drawn as one line" in t:
-        return "Try --rib-spacing 30 or 40, or a smaller --line-width. If the same heights fail, a wall there needs to be thicker in the CAD model."
+        return "Try --rib-spacing 40 or 50, or a smaller --line-width. If the same heights fail, a wall there needs to be thicker in the CAD model."
     if "does not look like a wing" in t:
         return "Set --up to the span direction, or the part is not a wing or tail panel."
     if "splits" in t or "overlap" in t:
@@ -411,6 +411,7 @@ def convert(a):
     zs = zs[zs < m.extents[2]]
     rec = {}
     _, notes = core.plan(section(m, zs), zs, a.line_width, cfg, rec)
+    zs = zs[:len(rec["dz"])]                          # empty layers at the top are left out of the plan
     solid, R = build(m, rec, zs, a.slit)
     S, z2, bad = check(solid, a.layer_height, a.line_width, closing, rec["loose"])
     res = {"ok": not bad, "output": str(out), "up": up, "why_up": why, "layers": len(z2),
@@ -423,7 +424,7 @@ def convert(a):
                                 if out.suffix.lower() == ".3mf" else f"SET THE SLICE GAP CLOSING RADIUS TO {closing} mm. At the usual 0.049 the slicer seals these slits, and the ribs disappear."))
     if bad:
         res.update(reason=f"The finished solid has {len(bad)} layers that are not one line, from {bad[0]} to {bad[-1]} mm. No file was written.",
-                   **{"try": "Try --rib-spacing 30 or 40."})
+                   **{"try": "Try --rib-spacing 40 or 50."})
         res.pop("output")
         return res
     if a.original_coords:
@@ -471,14 +472,14 @@ def main():
     q.add_argument("input")
     q.add_argument("-o", "--output", help=".3mf or .stl (default: <input>_vase.3mf)")
     q.add_argument("--up", choices=["auto", *DIRS], default="auto", help="direction of the CAD model that points up in the print; write --up=-x for negatives")
-    q.add_argument("--rib-spacing", type=float, nargs="+", default=[25.0], metavar="MM", help="along the chord; one value for both sets, or two")
+    q.add_argument("--rib-spacing", type=float, nargs="+", default=[35.0], metavar="MM", help="along the chord; one value for both sets, or two")
     q.add_argument("--rib-angle", type=float, nargs="+", default=[45.0, -45.0], metavar="DEG", help="from the span; one value makes a single set")
     q.add_argument("--rib-start-z", type=float, default=0.0, metavar="MM", help="height above the bed where the ribs begin, growing out of the skin at 45 degrees; 0 is the bed")
     q.add_argument("--rib-end-z", type=float, default=0.0, metavar="MM", help="height above the bed where the ribs stop; 0 is the top")
     q.add_argument("--rib-strip", type=float, default=2.0, metavar="MM", help="rib kept along the skin beside the lightening holes")
     q.add_argument("--solid-ribs", action="store_true", help="no lightening holes")
     q.add_argument("--seam-zigzag", type=float, default=0.25, metavar="PART", help="tube seams sweep side to side by this part of the hole width; 0 keeps them straight")
-    q.add_argument("--top-layers", type=int, default=4, metavar="N", help="close upward-facing ends with N layers; 0 leaves them open")
+    q.add_argument("--top-layers", type=int, default=3, metavar="N", help="close upward-facing ends with N layers; 0 leaves them open")
     q.add_argument("--no-stagger", action="store_true", help="keep equal rib spacings exactly, so all ribs cross on the same layers")
     q.add_argument("--no-tie", action="store_true", help="refuse a wing that splits into pieces instead of tying it together")
     q.add_argument("--layer-height", type=float, default=0.2, metavar="MM")

@@ -6,7 +6,7 @@
 # name = "Vase Wing"
 # description = "Turns a solid wing panel, standing on end, into one that prints in spiral vase mode with ribs and spar tubes."
 # author = "f16v1per"
-# version = "0.4.0"
+# version = "0.4.6"
 # type = "slicing-pipeline"
 # ///
 """Vase Wing: print an ordinary solid wing panel in spiral vase mode.
@@ -30,21 +30,22 @@ DEFAULTS = {
     "enabled": True,
     "rib_angle_1": 45.0,      # degrees from vertical, leaning toward one edge. 0 runs straight along the span
     "rib_angle_2": -45.0,     # degrees from vertical, second set of ribs
-    "rib_spacing_1": 25.0,    # mm between ribs of the first set, measured along the chord. 0 turns the set off
-    "rib_spacing_2": 25.0,    # mm between ribs of the second set
+    "rib_spacing_1": 35.0,    # mm between ribs of the first set, measured along the chord. The gap square to the ribs is this times cos(angle). 0 turns the set off
+    "rib_spacing_2": 35.0,    # mm between ribs of the second set. stagger_crossings widens it by up to 15% if both sets are equal
     "rib_start_z": 0.0,       # mm above the bed where the ribs begin. They grow out of the skin at 45 degrees from there. 0 = from the bed
     "rib_end_z": 0.0,         # mm above the bed where the ribs stop. 0 = to the top
     "lightening_holes": True, # leave ribs open between crossings
-    "slit_width": 0.05,       # mm. The two lines of a rib sit this far apart
+    "slit_width": 0.02,       # mm. The two lines of a rib sit this far apart
     "rib_strip": 2.0,         # mm of rib kept along the skin beside the lightening holes
     "seam_zigzag": 0.25,      # tube seams sweep side to side by this part of the hole width. 0 keeps them straight
     "stagger_crossings": True, # keep rib crossings off a shared layer, which prints as a weak line around the wing
-    "top_layers": 4,          # layers that close upward-facing ends, 0 = open. The same single line snakes from skin to skin
+    "top_layers": 3,          # layers that close upward-facing ends, 0 = open. The same single line snakes from skin to skin
     "bottom_layers": 3,       # solid bottom layers. In OrcaSlicer the slicer's own setting is used. The last one is filled so that every layer above starts at the wing's edge, clear of the ribs. 0 = leave it
     "bridge_islands": True,   # tie a wing that splits into pieces together with a double line you cut off later
 }
 MIN_THICK = 3.0
 MAX_BRIDGE = 10.0         # mm a tie or wall may span over air
+MAX_STAGGER = 0.15        # most that the second rib spacing is widened, as a part of it
 MAX_SWEEP = 3.0           # mm, widest zigzag of a seam
 MAX_ANGLE = 60.0          # steeper ribs would overhang too far from one layer to the next
 
@@ -75,6 +76,21 @@ def grooves(g, width=0.3):
             wide = h.buffer(-width / 2, join_style=2).buffer(width / 2 + 1e-3, join_style=2)
             if not wide.is_empty:                     # leave a slot alone if all of it is this thin
                 out += [q for q in parts(h.difference(wide), 0.02)]
+    return unary_union(out)
+
+
+def slots(g, near, width=0.3):
+    """Openings from hairline slots just behind the skin out through it. Such a slot is drawn on purpose: the line runs
+    in along one side and back along the other, which adds a double wall there."""
+    out = []
+    for p in parts(g):
+        for h in map(Polygon, p.interiors):
+            if h.area > 0.02 and h.buffer(-width / 2, join_style=2).is_empty and h.distance(p.exterior) < near:
+                (ax, ay), (bx, by) = shapely.shortest_line(h, p.exterior).coords
+                d = math.hypot(bx - ax, by - ay)
+                if d > 1e-6:
+                    ux, uy = (bx - ax) / d * 0.05, (by - ay) / d * 0.05
+                    out.append(LineString([(ax - ux, ay - uy), (bx + ux, by + uy)]).buffer(0.03, cap_style=2))
     return unary_union(out)
 
 
@@ -141,14 +157,22 @@ def slice_mesh(V, T, zs):
 def plan(S, zs, lw, cfg, rec=None):
     """S: solid cross-section per layer, zs: heights. Returns the slit layers and a report.
 
-    rec: optional dict that receives every cut and added strip, so vase_convert.py can build a solid."""
+    rec: optional dict that receives every cut and added strip, so vase_convert.py can build a solid.
+    Its lists stop at the last layer that holds material."""
+    full = [bool(parts(s, 0.05)) for s in S]
+    if not any(full):
+        raise Refuse("No material found in any layer. Is this one solid wing panel?")
+    n = len(S) - full[::-1].index(True)               # a slice level with the top face, or through a sharp tip, is empty
+    if not all(full[:n]):
+        raise Refuse(f"No material found at {zs[full.index(False)]:.1f} mm, with the wing above it. Is this one solid wing panel?")
     try:
-        return _plan(S, zs, lw, cfg, None, rec)
+        out, note = _plan(S[:n], zs[:n], lw, cfg, None, rec)
     except NoLine as first:
         try:
-            return _plan(S, zs, lw, cfg, first.turn + 180, rec)
+            out, note = _plan(S[:n], zs[:n], lw, cfg, first.turn + 180, rec)
         except Refuse:
             raise first
+    return out + [Polygon()] * (len(S) - n), note
 
 
 def _chord_angle(S):
@@ -201,10 +225,13 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
     gap = lw * 1.55                                  # solid left between slits: room for two overlapping lines
     hs = slit / 2
     S = [unary_union(parts(s, 0.05)) for s in S]
-    thin = [grooves(s) for s in S]
+    thin, slot = [grooves(s) for s in S], [slots(s, gap) for s in S]
+    if any(not t.is_empty for t in slot):
+        note.append(f"Kept a hairline slot just behind the skin in {sum(not t.is_empty for t in slot)} layers, as a double wall that the line runs in and out of.")
     S = [s if t.is_empty else unary_union([s, t.buffer(2e-3, join_style=2)]) for s, t in zip(S, thin)]
     if any(not t.is_empty for t in thin):
         note.append(f"Filled hairline grooves inside holes in {sum(not t.is_empty for t in thin)} layers. The new seams replace them.")
+    S = [s if t.is_empty else s.difference(t) for s, t in zip(S, slot)]
 
     # work in a frame with the chord along x
     ang = _chord_angle(S) if turn is None else turn
@@ -214,9 +241,9 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
         raise Refuse("This does not look like a wing standing on end. Rotate it so the span points up.")
 
     if cfg["stagger_crossings"] and len(sets) == 2 and abs(sets[0][1] - sets[1][1]) < 0.02 * sets[0][1] and abs(sets[0][0] - sets[1][0]) > 0.05:
-        wide = 1 + 1 / max(4, round((b[2] - b[0]) / sets[1][1]))
+        wide = 1 + min(MAX_STAGGER, 1 / max(1, round((b[2] - b[0]) / sets[1][1])))
         sets[1] = (sets[1][0], sets[1][1] * wide)
-        note.append(f"Second rib spacing set to {sets[1][1]:.1f} mm, so the ribs do not all cross on the same layer.")
+        note.append(f"Second rib spacing widened by {100 * (wide - 1):.0f}% to {sets[1][1]:.1f} mm, so the ribs do not all cross on the same layer. Turn off staggering to keep the spacings equal.")
 
     # layers that split into pieces
     pieces = [len(parts(s, 1.0)) for s in S]
@@ -257,21 +284,36 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                 b = whole.difference(affinity.translate(whole, 0, sign * gap))
                 b = b.intersection(box(ends[0] - 1, -1e4, ends[1] + 1, 1e4))
                 return max(parts(b), key=lambda p: p.area)
-            k, sign = min((skin_band(q).length, q) for q in (1, -1))       # the shorter of the two skins
+
+            def broken(b):                            # a pocket that opens through this skin cuts the band short
+                return b.bounds[0] > gaps[0][0] or b.bounds[2] < gaps[-1][1]
+            _, k, sign = min((broken(skin_band(q)), skin_band(q).length, q) for q in (1, -1))      # the shorter unbroken skin
             band, at = skin_band(sign), 0 if sign > 0 else -1
             back = int(np.searchsorted(zs, zs[split - 1] - 5))             # follow the skin as it moves with height
             old = fill(S[back])
             edge = (lambda g, x: column(g, x)[0][0]) if sign > 0 else (lambda g, x: column(g, x)[-1][1])
             rate = [(edge(whole, x) - edge(old, x)) / (zs[split - 1] - zs[back]) for x in ends]
             tilt = (rate[1] - rate[0]) / (ends[1] - ends[0])
+            legs = {}
             for i in range(split, last):
                 ps = sorted(parts(S[i]), key=lambda p: p.bounds[0])
                 if len(ps) != len(gaps) + 1:
                     raise Refuse(where + " The number of pieces changes higher up, which this version cannot tie together.")
                 up = zs[i] - zs[split - 1]
                 moved = affinity.affine_transform(band, [1, 0, tilt * up, 1, 0, (rate[0] - tilt * ends[0]) * up])
-                S[i] = unary_union([S[i]] + [moved.intersection(box(p.bounds[2] - 0.8, -1e4, q.bounds[0] + 0.8, 1e4)) for p, q in zip(ps, ps[1:])])
-            length = k / 2 - 4
+                add = [moved.intersection(box(p.bounds[2] - 0.8, -1e4, q.bounds[0] + 0.8, 1e4)) for p, q in zip(ps, ps[1:])]
+                for j, (p, q) in enumerate(zip(ps, ps[1:])):
+                    for e, x in ((p, p.bounds[2] - 0.1 - gap / 2), (q, q.bounds[0] + 0.1 + gap / 2)):
+                        a, c = column(e, x), column(add[j], x)
+                        if not a or not c or e.intersection(add[j]).area > 0.1:
+                            continue
+                        y0, y1 = sorted((sum(a[0]) / 2, sum(c[0]) / 2))        # a tab away from the skin: a leg joins it to the band
+                        if y1 - y0 > MAX_BRIDGE:
+                            raise Refuse(where + f" A piece stands {y1 - y0:.0f} mm from the skin, too far to tie to it.")
+                        legs[(j, e is q)] = y1 - y0
+                        add.append(box(x - gap / 2, y0, x + gap / 2, y1))
+                S[i] = unary_union([S[i]] + add)
+            length = k / 2 - 4 + sum(legs.values())
         note.append(f"CUT OFF AFTER PRINTING: a double line about {length:.0f} mm long ties the pieces together from "
                     f"{zs[split]:.1f} mm to {zs[last - 1]:.1f} mm, " + ("straight across the gap." if short else "along the skin."))
 
@@ -404,10 +446,45 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                         break
                     add_low(i, x, c[0][0] + grow, name)
 
+    # Where each layer will start. The slicer begins at the point nearest to where the last layer ended, and the last solid
+    # layer ends in a patch at one edge of the wing (see below). Follow that patch upward, to keep every rib clear of it.
+    base = [S[i].difference(unary_union([U[i]] + side[i] + low[i] + web[i])) for i in range(n)]
+    last_solid, patch, seeds, starts = int(float(cfg["bottom_layers"])) - 1, None, [], [[] for _ in S]
+
+    def follow(shapes, points):
+        """The start of each layer above the solid ones, for every point where the last solid layer may end."""
+        for i in range(last_solid + 1, n):
+            e = parts(shapes[i].buffer(-lw / 2, join_style=2))
+            if not e or not points:
+                return
+            ring = max(e, key=lambda q: q.area).exterior
+            points = [ring.interpolate(ring.project(p)) for p in points]
+            points = list({(round(p.x, 2), round(p.y, 2)): p for p in points}.values())
+            yield i, points
+
+    if 0 < last_solid < n - 1:
+        i = last_solid
+        (x0, _, x1, _), (t0, _, t1, _) = F[i].bounds, F[min(n - 1, split or n) - 1].bounds
+        clear = [next((d for d in np.arange(0.5, (x1 - x0) / 4, 0.5) if sum(b_ - a_ for a_, b_ in column(F[i], e_ + s_ * d)) > MIN_THICK), 0)
+                 for e_, s_ in ((x0, 1), (x1, -1))]   # how far in from each edge the ribs begin
+        lean_in = (t0 - x0) - (x1 - t1)               # the edge that moves inward with height keeps the start on its tip
+        step = 1 if (lean_in > 0 if abs(lean_in) > 0.02 * zs[-1] else clear[0] >= clear[1]) else -1
+        tip = x0 if step > 0 else x1
+        wide = next((d for d in np.arange(3.0, (x1 - x0) / 4, 0.5) if sum(b_ - a_ for a_, b_ in column(F[i], tip + step * d)) > 2.5), None)
+        if wide is not None:
+            wide += 1.5
+            patch = F[i].intersection(box(min(tip, tip + step * wide) - 1, -1e4, max(tip, tip + step * wide) + (1 if step < 0 else 0), 1e4))
+            at = tip + step * wide
+            seeds = [p for q in parts(patch) for p in map(q.exterior.interpolate, np.arange(0, q.exterior.length, 1.0)) if abs(p.x - at) > 0.5]
+            for i, points in follow(base, seeds):
+                starts[i] = points
+
     # ribs
     near = [unary_union([U[i], fill(F[i].buffer(1, join_style=2).buffer(-1, join_style=2)).difference(F[i]).buffer(-0.04).buffer(0.04)] + side[i]).buffer(gap, quad_segs=4) for i in range(n)]
     near_up = [unary_union([near[i]] + [r.buffer(gap, quad_segs=2) for r in low[i] + web[i]]) for i in range(n)]
-    for g in S + F + near + near_up:
+    # Beside a seam, a rib would share its opening in the skin, or leave a sliver between the two. Stop it well short.
+    apart = [unary_union([box(r.bounds[0] - 3 * lw, r.bounds[1] - gap, r.bounds[2] + 3 * lw, r.bounds[3] + gap) for r in low[i] + web[i]]) for i in range(n)]
+    for g in S + F + near + near_up + apart:
         shapely.prepare(g)
     ribs = [[] for _ in S]
     xs = np.array([f.bounds for f in F])
@@ -433,7 +510,15 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                     for a in column(near_up[i], x):
                         if a[0] < y1:
                             bot = max(bot, a[1])
+                    for a in column(apart[i], x):
+                        if a[1] > y0:
+                            top = min(top, a[0])
+                        if a[0] < y1:
+                            bot = max(bot, a[1])
                     nl, nu = max(0.0, top - y0), max(0.0, y1 - bot)
+                    for p in starts[i]:               # a layer that starts on a rib rides along it and skips a part of the wing
+                        if abs(p.x - x) < 1.5 * lw:
+                            nl, nu = (0.0, nu) if p.y < mid else (nl, 0.0)
                     cut = opened(zs[i])
                     nl, nu = min(nl, max(stub, nl - cut)), min(nu, max(stub, nu - cut))
                     if i > i_from or i_from > 0:
@@ -525,6 +610,11 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
         if not all(o.covers(F[i]) for o in over):
             up_ = unary_union([F[i].difference(o) for o in over]).buffer(-1, join_style=2).buffer(1.01, join_style=2)
             faces = parts(up_.intersection(F[i]), 40.0)   # smaller ones are the ends of slots
+        if split and i >= split:                      # but a separate piece, such as a small tab, is closed at any size
+            for p in parts(untied[i], 1.0):
+                ends_ = any(j >= n or p.intersection(untied[j]).area < p.area / 2 for j in range(i + 1, i + 1 + count))
+                if ends_ and not any(p.intersection(f).area > p.area / 2 for f in faces):
+                    faces.append(p)
         if not faces:
             before = []
             continue
@@ -536,7 +626,7 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
             # reach 1 mm further, so walls that go on above the edge of the fill stand on it
             face = unary_union([face, face.buffer(1.0, join_style=2).intersection(whole_)]).intersection(F[i])
             keep_ = [r for r in keep_ if not face.intersects(rib_box(r))]
-            block = unary_union([near_up[i]] + [rib_box(r).buffer(gap) for r in keep_] + [q.buffer(gap) for _, q in combs])
+            block = unary_union([near_up[i]] + [rib_box(r).buffer(gap) for r in keep_] + [q.buffer(gap) for _, q in combs] + [p.buffer(gap) for p in starts[i]])
             turned, half = 45 if run % 2 else -45, 0.5 * (run % 2)
             if run == 0:
                 new = comb(i, face, block, 0, half)
@@ -552,25 +642,15 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
     # The slicer starts each layer at the point nearest to where the last one ended. A start caught on a rib rides along
     # with it, and hops half way round the loop where two ribs meet, which prints as a gap one layer high. So fill the last
     # solid layer with the line itself, all but a patch at one edge: the slicer's own fill, and so the start, ends there.
-    last_solid, seeds, island = int(float(cfg["bottom_layers"])) - 1, [], None
+    island = None
     if 0 < last_solid < n - 1 and last_solid not in caps:
         i = last_solid
-        (x0, _, x1, _), (t0, _, t1, _) = F[i].bounds, F[min(n - 1, split or n) - 1].bounds
-        clear = [next((d for d in np.arange(0.5, (x1 - x0) / 4, 0.5) if sum(b_ - a_ for a_, b_ in column(F[i], e_ + s_ * d)) > MIN_THICK), 0)
-                 for e_, s_ in ((x0, 1), (x1, -1))]   # how far in from each edge the ribs begin
-        lean_in = (t0 - x0) - (x1 - t1)               # the edge that moves inward with height keeps the start on its tip
-        step = 1 if (lean_in > 0 if abs(lean_in) > 0.02 * span else clear[0] >= clear[1]) else -1
-        tip = x0 if step > 0 else x1
-        wide = next((d for d in np.arange(3.0, (x1 - x0) / 4, 0.5) if sum(b_ - a_ for a_, b_ in column(F[i], tip + step * d)) > 2.5), None)
-        if wide is not None:
-            wide += 1.5
-            patch = F[i].intersection(box(min(tip, tip + step * wide) - 1, -1e4, max(tip, tip + step * wide) + (1 if step < 0 else 0), 1e4))
+        if patch is not None:
             face = unary_union(parts(F[i].difference(patch), 2.0))
             keep_ = [r for r in ribs[i] if not face.intersects(rib_box(r))]
-            at = tip + step * wide
             cut = box(at - hs, patch.bounds[1] - 1, at + hs, patch.bounds[3] + 1)
             block = unary_union([near_up[i], cut.buffer(gap)] + [rib_box(r).buffer(gap) for r in keep_])
-            solid = S[i].difference(unary_union([U[i]] + side[i] + low[i] + web[i]))
+            solid = base[i]
 
             def spots(cut):                           # what the slicer would still fill, outside the patch
                 g = solid.difference(unary_union([q for _, q in cut])).buffer(-lw, join_style=2).difference(patch.buffer(0.6))
@@ -583,8 +663,6 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                 ids_[0] += 1                          # cut the patch loose, so the slicer finishes the rest before it
                 island = (ids_[0], cut)
                 caps[i], ribs[i] = combs + [island], keep_
-                c = patch.representative_point()
-                seeds = [(c.x, patch.bounds[1]), (c.x, patch.bounds[3])]
     comb_ids = {k for c in caps.values() for k, _ in c}
 
     # cut, then check that the nozzle can really follow each layer in one line
@@ -606,15 +684,15 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                     d = limit[k]
             todo.append((k, box(x - hs, y - 1, x + hs, y + d) if k > 0 else box(x - hs, y - d, x + hs, y + 1)))
         todo += [t for t in caps.get(i, []) if t is not island]
-        base = S[i].difference(unary_union([U[i]] + side[i] + low[i] + web[i]))
-        e = sorted(parts(base.buffer(-lw / 2 - 0.005, join_style=2)), key=lambda p: -p.area)
+        whole = base[i]
+        e = sorted(parts(whole.buffer(-lw / 2 - 0.005, join_style=2)), key=lambda p: -p.area)
         if len(e) > 1 and sum(p.area for p in e[1:]) < 1.5:       # specks too small to print
-            base = base.intersection(e[0].buffer(lw / 2 + 0.01, join_style=2))
+            whole = whole.intersection(e[0].buffer(lw / 2 + 0.01, join_style=2))
             specks.append(i)
-        g = base.difference(unary_union([q for _, q in todo])) if todo else base
+        g = whole.difference(unary_union([q for _, q in todo])) if todo else whole
         used = todo
         if not one_line(g):
-            g, used = base, []                        # keep what fits: add ribs back one at a time
+            g, used = whole, []                        # keep what fits: add ribs back one at a time
             for k, q in todo:
                 h = g.difference(q)
                 if one_line(h):
@@ -642,17 +720,10 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                      "A wall there is probably thinner than two printed lines.")
         err.turn = ang
         raise err
-    if seeds:                                         # follow the start upward, as the slicer will
-        caught = set()
-        for p in seeds:
-            p = shapely.Point(p)
-            for i in range(last_solid + 1, min([k for k in caps if k > last_solid], default=n)):
-                ring = max(parts(out[i].buffer(-lw / 2, join_style=2)), key=lambda q: q.area).exterior
-                p = ring.interpolate(ring.project(p))
-                if any(rib_box(r).distance(p) < lw for r in ribs[i]):
-                    caught.add(i)
+    if island:                                        # follow the start again, now on the finished layers
+        caught = {i for i, points in follow(out, seeds) if any(min((p.distance(q) for q in starts[i]), default=9) > 0.5 for p in points)}
         if caught:
-            note.append(f"The start of the layer meets a rib in {len(caught)} layers, first at {zs[min(caught)]:.1f} mm. Look for a one-layer gap around the wing there.")
+            note.append(f"The start of the layer moves onto a rib or a closing layer in {len(caught)} layers, first at {zs[min(caught)]:.1f} mm. Look for a one-layer gap around the wing there.")
         else:
             note.append(f"Every layer starts at the wing's edge, clear of the ribs, if the slicer prints {last_solid + 1} bottom layers.")
     if specks:
@@ -674,7 +745,7 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
     if rec is not None:
         rec.clear()
         rec.update(turn=ang, dz=dz, slits=slits, layers=out, split=split, section=S,
-                   fills=[t if t.is_empty else affinity.rotate(t, -ang, origin=(0, 0)) for t in thin], combs=caps, seats=[u.difference(v) for u, v in zip(U, U0)], sides=side,
+                   fills=[t if t.is_empty else affinity.rotate(t, -ang, origin=(0, 0)) for t in thin], combs=caps, seats=[u.difference(v) for u, v in zip(U, U0)], sides=[q + [affinity.rotate(t, -ang, origin=(0, 0))] if not t.is_empty else q for q, t in zip(side, slot)],
                    loose=last_solid if island else None, ties=[a.difference(b) if a is not b else Polygon() for a, b in zip(S, untied)])
     note.append("Settings used: " + ", ".join(f"{k} {cfg[k]:g}" if isinstance(cfg[k], (int, float)) and not isinstance(cfg[k], bool) else f"{k} {cfg[k]}"
                                               for k in DEFAULTS if k != "enabled") + ".")
@@ -764,7 +835,8 @@ if orca is not None:
             if foot > 0 and S:
                 S[0] = S[0].buffer(-foot, join_style=2)
             if _num(cfg["bottom_layers"], 3) > 0:       # follow the slicer's own setting
-                cfg["bottom_layers"] = _num(po.config_value("bottom_shell_layers"), _num(cfg["bottom_layers"], 3))
+                cfg["bottom_layers"] = _num(po.config_value("bottom_shell_layers") or ctx.config_value("bottom_shell_layers"),
+                                            _num(cfg["bottom_layers"], 3))
             shapes, msg = plan(S, zs, lw, cfg)
             # Orca slices in its own centred frame: match the footprints
             x0, y0, x1, y1 = po.bounding_box()

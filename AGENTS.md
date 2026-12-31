@@ -27,15 +27,15 @@ A 225 mm panel takes roughly 25 to 45 seconds to convert. `inspect` takes a few 
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--rib-spacing MM [MM]` | 25 | Distance between ribs along the chord. Larger is lighter |
+| `--rib-spacing MM [MM]` | 35 | Distance between ribs along the chord. The gap square to the ribs is this times cos(angle): 24.7 mm at 35 and 45 degrees. Larger is lighter |
 | `--rib-angle DEG [DEG]` | 45 -45 | Angle from the span, up to 60. One value makes one set of ribs |
 | `--rib-start-z MM`, `--rib-end-z MM` | 0, 0 | Print heights where the ribs begin and stop. 0 and 0 run them the full height. Ribs that begin above the bed grow out of the skin at 45 degrees. Tube joins and the closed top are not affected |
 | `--rib-strip MM` | 2 | Rib kept along the skin beside the lightening holes |
 | `--solid-ribs` | off | No lightening holes |
 | `--seam-zigzag PART` | 0.25 | Tube seams weave side to side by this part of the hole width, so they cannot unzip. 0 keeps them straight |
-| `--top-layers N` | 4 | 0 leaves the ends open. Close upward-facing ends with N layers of the same single line: the first runs skin to skin, then +45 and -45 degrees in turn. Holes stay open. 4 has been sliced, not printed. Use the slicer's layer height |
+| `--top-layers N` | 3 | 0 leaves the ends open. Close upward-facing ends with N layers of the same single line: the first runs skin to skin, then +45 and -45 degrees in turn. Holes stay open. 3 and 4 have been sliced, not printed. Use the slicer's layer height |
 | `--bottom-layers N` | 3 | Solid bottom layers the slicer will print. The last one is filled by the line itself, with a small loose patch at the wing's edge, so the slicer starts every later layer at that edge. Without it a start can ride along a rib and hop half way round the loop, which prints as a one-layer gap. The 3MF stores N. If the file is imported as geometry, or is an STL, set N in the slicer by hand. 0 turns this off |
-| `--no-stagger` | off | Keep equal rib spacings exactly. By default the second is widened so the ribs do not all cross on one layer, which printed as a weak line |
+| `--no-stagger` | off | Keep equal rib spacings exactly. By default, if both are equal, the second is widened by up to 15% so the ribs do not all cross on one layer, which printed as a weak line |
 | `--up` | auto | CAD direction that points up in the print. Write negatives as `--up=-x` |
 | `--layer-height`, `--line-width` | 0.2, 0.45 | Match the slicer profile |
 | `--slit MM` | 0.11 | Gap between the two lines of a rib. 0.02 is recommended and has worked well for the author. It puts the lines closer together, but needs a slice gap closing radius of 0.004 or the ribs vanish. A 3MF stores that value, and Bambu Studio and OrcaSlicer use it if the file is opened as a project, not imported as geometry. For an STL, set it by hand |
@@ -66,6 +66,7 @@ Spiral vase on, the same number of bottom layers as `--bottom-layers` (3), no su
 ## Limits
 
 - The output is a mesh. Make design changes in the original CAD model, then convert again.
+- A slot under 0.3 mm wide just behind the skin is kept on purpose, as a double wall. Do not remove it from the model.
 - A panel that splits into pieces and joins again across more than 10 mm, or splits twice, is refused.
 - The check covers the nozzle path, not strength. One wing has been printed with an earlier version: it came out complete, but its straight spar seams split easily and it had weak lines at the rib crossings. The zigzag seams and staggered ribs meant to fix this have only been sliced, so recommend a short test section first.
 

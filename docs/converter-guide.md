@@ -124,15 +124,16 @@ Add these to the `convert` command. Add `--force` as well to replace the file yo
 
 | To get | Add |
 |---|---|
-| A lighter wing | `--rib-spacing 35` |
-| Closer ribs | `--rib-spacing 20` |
+| A lighter wing | `--rib-spacing 45` |
+| Closer ribs | `--rib-spacing 25` |
+| Equal spacing for both sets. By default the second is [up to 15% wider](plugin-guide.md#rib-spacing), to avoid weak lines | `--no-stagger` |
 | Ribs at other angles | `--rib-angle 30 -50` |
 | More rib along the skin | `--rib-strip 4` |
 | Ribs only between two heights in the print, in mm | `--rib-start-z 20 --rib-end-z 150` |
 | Ribs without openings | `--solid-ribs` |
 | Open ends, with no closing layers | `--top-layers 0` |
 
-These values show how the options work. They are not recommended sizes. The To see every option, run `uv run vase_convert.py convert --help`, or read the table in [AGENTS.md](../AGENTS.md).
+These values show how the options work. They are not recommended sizes. To see every option, run `uv run vase_convert.py convert --help`, or read the table in [AGENTS.md](../AGENTS.md).
 
 ## If something goes wrong
 
