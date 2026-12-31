@@ -48,6 +48,49 @@ def test_convert(tmp):
     assert code == 1 and "already exists" in res["reason"], res
 
 
+def test_rib_height_range(_):
+    """Ribs stay between rib_start_z and rib_end_z, grow from the skin, and leave every layer one line."""
+    m, lh = wing(), 0.2
+    zs = (np.arange(150) + 0.5) * lh
+    S = vc.section(m, zs)
+
+    def plan(**kw):
+        rec = {}
+        out, notes = vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, **kw}, rec)
+        rows = [r for (kind, _), v in rec["slits"].items() if kind == "rib" for r in v]
+        return out, notes, rec, rows
+
+    full, _, _, rows = plan()
+    assert min(r[0] for r in rows) == 0 and max(r[0] for r in rows) > 140
+    out, notes, rec, rows = plan(rib_start_z=8, rib_end_z=20)
+    used = sorted({r[0] for r in rows})
+    assert zs[used[0]] >= 8 and zs[used[-1]] <= 20 and zs[used[-1]] > 19.8, used
+    assert any(n.startswith("Ribs only from") for n in notes) and not any("over air" in n for n in notes), notes
+    depth = lambda i: max(b - a - 1 for k, _, a, b in rows if k == i)        # slits reach 1 mm outside the skin
+    assert depth(used[0]) < 0.7 and depth(used[-1]) > 3
+    assert {r[0] for (kind, _), v in rec["slits"].items() if kind == "join" for r in v} == set(range(150))
+    solid, _ = vc.build(m, rec, zs, vc.core.DEFAULTS["slit_width"])
+    assert not vc.check(solid, lh, 0.42, 0.004, rec["loose"])[2]
+    _, _, _, rows = plan(rib_start_z=8)
+    assert zs[min(r[0] for r in rows)] >= 8 and max(r[0] for r in rows) > 140
+    for bad in ({"rib_start_z": 20, "rib_end_z": 8}, {"rib_start_z": 99}, {"rib_start_z": -1}, {"rib_start_z": 8.12, "rib_end_z": 8.15}):
+        try:
+            plan(**bad)
+        except vc.core.Refuse as e:
+            assert "rib_" in str(e)
+        else:
+            raise AssertionError(f"{bad} was accepted")
+
+
+def test_convert_rib_height_range(tmp):
+    src, out = tmp / "wing.stl", tmp / "range.3mf"
+    wing().export(src)
+    code, res = run("convert", src, "-o", out, "--up", "z", "--rib-start-z", 8, "--rib-end-z", 20)
+    assert code == 0 and any(n.startswith("Ribs only from 8.1 mm to 19.9 mm") for n in res["notes"]), res
+    code, res = run("convert", src, "-o", tmp / "bad.3mf", "--up", "z", "--rib-start-z", 20, "--rib-end-z", 8)
+    assert code == 2 and "--rib-start-z" in res["try"] and not (tmp / "bad.3mf").exists(), res
+
+
 def test_refuses_lying_down(tmp):
     src, out = tmp / "wing.stl", tmp / "flat.3mf"
     wing(100).export(src)

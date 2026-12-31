@@ -4,18 +4,21 @@
 
 1. Load a **solid** wing panel: no modelled ribs, infill, or hollow skin.
 2. Stand it on end, with the span pointing up.
-3. Turn on **Spiral vase**, and set **Bottom shell layers** to 3.
-4. Select **Vase Wing** as the slicing pipeline plugin, and slice.
-5. Check in the preview that the ribs are there.
+3. In the process settings, open the **Others** tab and turn on **Spiral vase**. In the **Strength** tab, set **Bottom shell layers** to 3.
+4. **Do not skip this:** scroll almost to the bottom of the **Others** tab. Under **Slicing Pipeline Plugin**, click **Add plugin** and choose **Vase Wing**. Without this step you get no ribs, and no error.
+5. Slice, and check in the preview that the ribs are there.
+
+No **Slicing Pipeline Plugin** section? Move the switch with three dots beside **Process** all the way to the right. The [guide with pictures](https://github.com/f16v1per/vase-wing/blob/main/docs/plugin-guide.md) shows each step.
 
 ## Settings
 
-Change these in the plugin's **Config** tab, then slice again.
+Under **Plugin Configuration**, at the bottom of the **Others** tab, click **Configure**. Change the values, save, and slice again.
 
 | Setting | Default | What it does |
 |---|---|---|
 | `rib_spacing_1`, `rib_spacing_2` | 25, 25 | Distance between ribs in each set, in mm. Larger is lighter. 0 turns a set off |
 | `rib_angle_1`, `rib_angle_2` | 45, -45 | Lean of each set from vertical, up to 60 degrees either way |
+| `rib_start_z`, `rib_end_z` | 0, 0 | Heights above the bed, in mm, where the ribs begin and stop. Ribs that begin above the bed grow out of the skin at 45 degrees. 0 and 0 run them the full height |
 | `lightening_holes` | true | Opens the ribs between crossings to save weight |
 | `rib_strip` | 2 | Rib kept along the skin beside those openings, in mm. Larger is heavier |
 | `slit_width` | 0.05 | Gap between the two lines of a rib, in mm. Smaller puts them closer together. 0.02 has worked well for the author in converted files |

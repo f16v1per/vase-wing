@@ -6,7 +6,7 @@
 # name = "Vase Wing"
 # description = "Turns a solid wing panel, standing on end, into one that prints in spiral vase mode with ribs and spar tubes."
 # author = "f16v1per"
-# version = "0.3.4"
+# version = "0.4.0"
 # type = "slicing-pipeline"
 # ///
 """Vase Wing: print an ordinary solid wing panel in spiral vase mode.
@@ -32,6 +32,8 @@ DEFAULTS = {
     "rib_angle_2": -45.0,     # degrees from vertical, second set of ribs
     "rib_spacing_1": 25.0,    # mm between ribs of the first set, measured along the chord. 0 turns the set off
     "rib_spacing_2": 25.0,    # mm between ribs of the second set
+    "rib_start_z": 0.0,       # mm above the bed where the ribs begin. They grow out of the skin at 45 degrees from there. 0 = from the bed
+    "rib_end_z": 0.0,         # mm above the bed where the ribs stop. 0 = to the top
     "lightening_holes": True, # leave ribs open between crossings
     "slit_width": 0.05,       # mm. The two lines of a rib sit this far apart
     "rib_strip": 2.0,         # mm of rib kept along the skin beside the lightening holes
@@ -184,6 +186,18 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
         if abs(a) > MAX_ANGLE:
             raise Refuse(f"rib_angle_{j} must be between -{MAX_ANGLE:.0f} and {MAX_ANGLE:.0f} degrees, or the ribs would print over air.")
         sets.append((math.tan(math.radians(a)), p))
+    start, end = float(cfg["rib_start_z"]), float(cfg["rib_end_z"])
+    if not (start >= 0 and end >= 0):
+        raise Refuse("rib_start_z and rib_end_z must be 0 or more, in mm above the bed.")
+    if end and end <= start:
+        raise Refuse(f"rib_end_z ({end:g} mm) must be above rib_start_z ({start:g} mm), or 0 to run the ribs to the top.")
+    if start > zs[-1]:
+        raise Refuse(f"rib_start_z ({start:g} mm) is above the top of the wing. To leave out the ribs, set rib_spacing_1 and rib_spacing_2 to 0.")
+    rib_from, rib_to = int(np.searchsorted(zs, start)), int(np.searchsorted(zs, end, side="right")) if end else n
+    if rib_from >= rib_to:
+        raise Refuse(f"No layer lies between rib_start_z ({start:g} mm) and rib_end_z ({end:g} mm).")
+    if sets and (rib_from > 0 or rib_to < n):
+        note.append(f"Ribs only from {zs[rib_from]:.1f} mm to {zs[rib_to - 1]:.1f} mm. Spar holes and pockets are still joined to the skin outside that range.")
     gap = lw * 1.55                                  # solid left between slits: room for two overlapping lines
     hs = slit / 2
     S = [unary_union(parts(s, 0.05)) for s in S]
@@ -444,7 +458,7 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                     return 0.0
                 d = (line(z) - other[0] * z + other[1] / 2) % other[1] - other[1] / 2
                 return max(0.0, abs(d / (lean - other[0])) - 1.5)
-            rib(line, opened)
+            rib(line, opened, rib_from, rib_to)
 
         reach = [0.0, lean * span]
         for k in range(math.floor((x_min - max(reach)) / p), math.ceil((x_max - min(reach)) / p) + 1):

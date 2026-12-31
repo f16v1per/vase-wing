@@ -1,25 +1,57 @@
 # Plugin guide: OrcaSlicer
 
-The plugin converts a solid wing while OrcaSlicer slices it. Your model file is not changed. It was developed with OrcaSlicer 2.5.4, and needs a version that has **File > Plugins**.
+The plugin converts a solid wing while OrcaSlicer slices it. Your model file is not changed. It was developed with OrcaSlicer 2.5.4, and needs a version that has a **Plugins** window.
 
-Menu names can differ between versions. If you cannot find a setting, use OrcaSlicer's settings search.
+> [!IMPORTANT]
+> **Installing the plugin is not enough.** You must also add it to your process settings, under **Others > Slicing Pipeline Plugin**. If you skip this, the wing slices as an empty shell with no ribs, and there is no error message. See [step 3](#3-add-vase-wing-to-the-process).
 
-## Install it (once)
+Menu names can differ between versions. If you cannot find a setting, click the magnifying glass beside the process name and search for it.
+
+## 1. Install the plugin (once)
 
 1. Download `vase_wing.py` from this repository.
-2. In OrcaSlicer, open **File > Plugins**.
+2. In OrcaSlicer, click the **menu button beside File**, at the top left (1), and choose **Plugins** (2). It is not in the File menu itself.
+
+   ![The menu button beside File, with Plugins near the bottom of its menu](orca-plugins-menu.png)
+
 3. Click the arrow beside **Browse plugins**, and choose **Install local plugin**.
 4. Choose `vase_wing.py`, and tick **Activate**.
 
 To update, install the new file the same way, then restart OrcaSlicer.
 
-## Slice a wing
+## 2. Load the wing and turn on spiral vase
 
 1. Load your **solid** wing, not one that has already been converted.
 2. Stand it on end, with the span pointing straight up. If one end splits into pieces, such as at a notch, put that end on top.
-3. In the process settings, turn on **Spiral vase**, and set **Bottom shell layers** to 3. The plugin reads this number.
-4. Switch the process settings to Advanced mode. Find the slicing pipeline plugin setting and select **Vase Wing**. Remove other plugins there, such as Support Fins.
-5. Slice. This takes longer than usual, because the plugin plans every layer.
+3. In the **Process** panel on the left, choose **Global**, then open the **Others** tab (1).
+4. Under **Special mode**, tick **Spiral vase** (2). If OrcaSlicer offers to change other settings to suit it, accept.
+
+   ![The Others tab, with Spiral vase ticked under Special mode](orca-spiral-vase.png)
+
+5. In the **Strength** tab, set **Bottom shell layers** to 3. The plugin reads this number.
+
+## 3. Add Vase Wing to the process
+
+**This is the step most people miss.**
+
+1. Stay in the **Others** tab (1), and **scroll almost to the bottom**, past **Post-processing Scripts**.
+2. Under **Slicing Pipeline Plugin**, click **Add plugin** (2).
+
+   ![The bottom of the Others tab: Slicing Pipeline Plugin with Vase Wing added, and the Configure button](orca-slicing-pipeline.png)
+
+3. Choose **Vase Wing**, and click **OK**.
+
+   ![The window that asks for a slicing pipeline plugin, with Vase Wing chosen](orca-add-plugin.png)
+
+4. Check that **Vase Wing** is now in the list (3). Remove other plugins there, such as Support Fins.
+
+**No Slicing Pipeline Plugin section?** Move the switch with three dots, at the right of the **Process** heading, all the way to the right. That shows every setting.
+
+The plugin belongs to the process preset. **Save the preset** to keep it. If you change to another preset, add the plugin again.
+
+## 4. Slice
+
+Click **Slice plate**. This takes longer than usual, because the plugin plans every layer.
 
 ## Check the preview
 
@@ -39,13 +71,18 @@ If the wing cannot be drawn as one line, slicing stops and the message says why.
 
 ## Settings
 
-Change these in the plugin's **Config** tab, then slice again. The names must stay as they are.
+In the **Others** tab, under **Plugin Configuration**, click **Configure** (4 in [the picture above](#3-add-vase-wing-to-the-process)). Change the numbers, click **Save**, and slice again. Change only the values: the names, quotes, and commas must stay as they are.
+
+![The plugin's settings, with rib_start_z, rib_end_z, and the Save button marked](orca-plugin-config.png)
+
+*This example has ribs only from 30 mm to 200 mm. The other values are the defaults.*
 
 | Setting | Default | What it does |
 |---|---|---|
 | `enabled` | true | Turns the plugin off without removing it |
 | `rib_spacing_1`, `rib_spacing_2` | 25, 25 | Distance between the ribs of each set along the chord, in mm. Larger is lighter. 0 turns a set off |
 | `rib_angle_1`, `rib_angle_2` | 45, -45 | Lean of each set from vertical, up to 60° either way |
+| `rib_start_z`, `rib_end_z` | 0, 0 | Heights above the bed, in mm, where the ribs begin and stop. 0 and 0 run them the full height. See [Ribs in only part of the wing](#ribs-in-only-part-of-the-wing) |
 | `lightening_holes` | true | Opens the ribs between crossings, which saves weight |
 | `rib_strip` | 2 | Rib kept along the skin beside those openings, in mm |
 | `slit_width` | 0.05 | Distance between the two lines of a rib, in mm. Smaller puts them closer together. 0.02 has worked well for the author in files made with the converter |
@@ -56,6 +93,17 @@ Change these in the plugin's **Config** tab, then slice again. The names must st
 | `bridge_islands` | true | Ties separate pieces together with a strip that you cut off after printing |
 
 The defaults are starting points that sliced correctly. They are not tested for strength.
+
+### Ribs in only part of the wing
+
+To put ribs only between 20 mm and 150 mm, set `rib_start_z` to 20 and `rib_end_z` to 150. Set `rib_end_z` to 0 to run them to the top.
+
+- Ribs that begin above the bed grow out of both skins at 45°, so that they do not start in mid-air. They reach full depth a little higher: about half the wing's thickness above `rib_start_z`. Set it lower if you need full ribs at a certain height.
+- Ribs stop at full depth at `rib_end_z`.
+- Spar holes and pockets are still joined to the skin over their whole length, and the top is still closed. The single line needs those joins.
+- The skin has no ribs behind it outside the range, so it is weaker there.
+
+This setting has been sliced on a generated test wing, but not printed yet.
 
 **Slice gap closing radius:** you do not need to change it for the plugin. It only matters for files made with the [converter](converter-guide.md).
 
@@ -72,4 +120,4 @@ The defaults are starting points that sliced correctly. They are not tested for 
 | `Try standing it on its other end` | Turn it over |
 | `Expected one solid wing, found ... parts` | Merge the parts, or load one solid body |
 | `layers cannot be drawn as one line` | Try wider rib spacing. If the same heights fail, the wall there may be too thin. If the model already contains ribs, use the solid version |
-| The wing slices with no ribs | Check that the plugin is active and selected in this process |
+| The wing slices with no ribs | Check that **Vase Wing** is listed under **Others > Slicing Pipeline Plugin** ([step 3](#3-add-vase-wing-to-the-process)), and that it is activated in the **Plugins** window. Then check that `rib_start_z` and `rib_end_z` are not set to a small range |

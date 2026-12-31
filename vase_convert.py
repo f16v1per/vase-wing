@@ -340,6 +340,8 @@ def advice(text):
     t = text.lower()
     if "bridge_islands" in t:
         return "Convert again without --no-tie."
+    if "rib_start_z" in t:
+        return "Use --rib-start-z and --rib-end-z heights within the print, with the end above the start. 0 means the bed and the top."
     if "rib_angle" in t:
         return "Use --rib-angle values from -60 to 60."
     if "rib_spacing" in t:
@@ -401,6 +403,7 @@ def convert(a):
     if len(a.rib_angle) == 1:
         sp = [sp[0], 0]                               # one angle means one set of ribs
     cfg = {**core.DEFAULTS, "rib_spacing_1": sp[0], "rib_spacing_2": sp[1], "rib_angle_1": ang[0], "rib_angle_2": ang[1],
+           "rib_start_z": a.rib_start_z, "rib_end_z": a.rib_end_z,
            "slit_width": a.slit, "rib_strip": a.rib_strip, "lightening_holes": not a.solid_ribs, "bridge_islands": not a.no_tie,
            "top_layers": a.top_layers, "bottom_layers": a.bottom_layers, "seam_zigzag": a.seam_zigzag, "stagger_crossings": not a.no_stagger}
     n = int(round(m.extents[2] / a.layer_height))
@@ -470,6 +473,8 @@ def main():
     q.add_argument("--up", choices=["auto", *DIRS], default="auto", help="direction of the CAD model that points up in the print; write --up=-x for negatives")
     q.add_argument("--rib-spacing", type=float, nargs="+", default=[25.0], metavar="MM", help="along the chord; one value for both sets, or two")
     q.add_argument("--rib-angle", type=float, nargs="+", default=[45.0, -45.0], metavar="DEG", help="from the span; one value makes a single set")
+    q.add_argument("--rib-start-z", type=float, default=0.0, metavar="MM", help="height above the bed where the ribs begin, growing out of the skin at 45 degrees; 0 is the bed")
+    q.add_argument("--rib-end-z", type=float, default=0.0, metavar="MM", help="height above the bed where the ribs stop; 0 is the top")
     q.add_argument("--rib-strip", type=float, default=2.0, metavar="MM", help="rib kept along the skin beside the lightening holes")
     q.add_argument("--solid-ribs", action="store_true", help="no lightening holes")
     q.add_argument("--seam-zigzag", type=float, default=0.25, metavar="PART", help="tube seams sweep side to side by this part of the hole width; 0 keeps them straight")
