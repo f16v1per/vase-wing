@@ -90,7 +90,8 @@ In the **Others** tab, under **Plugin Configuration**, click **Configure** (4 in
 | `rib_return_coefficient` | 0.5 | Straight holes: how quickly a rib returns to the skin after a crossing. The edge leans at this × 90°: 0.5 is 45°, 1 is at once. The upper side still keeps to `rib_overhang_limit`. Not sliced or printed yet |
 | `contact_length` | 3 | Height around each crossing, in mm, where the ribs stay full depth. Larger is stiffer and heavier |
 | `one_sided_ribs` | false | Each rib grows from one skin, the one the spar holes sit nearest, and reaches across to touch the other. Past a hole in its way, the far skin gets its own half |
-| `stringers_per_bay` | 0 | Stringers in each bay, the diamond between ribs: stiffeners along the span on both skins, spaced evenly across the bay and centred on it. 0 is none. See [Stringers](settings.md#stringers). Not sliced or printed yet |
+| `stringers_per_bay` | 0 | Stringers in each bay between neighbouring rib crossings: stiffeners along the span on both skins. 0 is none. See [Stringers](settings.md#stringers). Not sliced or printed yet |
+| `stringer_position` | bay | `bay` centres stringers between the rib crossings. `intersection` puts them in line with the crossings |
 | `stringer_height` | 2 | How far each stringer reaches in from the skin, in mm |
 | `stringer_zigzag` | false | Stringers weave from side to side like the spar seams |
 | `stringer_zigzag_width` | 2 | Side-to-side width of that zigzag, in mm |

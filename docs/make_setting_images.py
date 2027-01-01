@@ -370,6 +370,10 @@ def pictures():
     pair("stringers_per_bay", (1, 3), lambda n, t, r, z, lw: layout(n, t, r, z, note="green: stringers   orange: ribs   blue: spar seams"),
          fmt=lambda v: f"{v}")
 
+    for where in ("bay", "intersection"):
+        P[f"stringer_position-{where}"] = (lambda w: lambda: layout(f"stringer_position-{w}", f"stringer_position = {w}",
+                                                                    *plan(stringers_per_bay=1, stringer_position=w, stagger_crossings=False)[:2],
+                                                                    marks=True))(where)
     pair("stringer_zigzag", (False, True), lambda n, t, r, z, lw: layout(n, t, r, z, note="green: stringers   orange: ribs   blue: spar seams"),
          fmt=lambda v: "on" if v else "off", stringers_per_bay=1)
     pair("stringer_zigzag_width", (1, 6), lambda n, t, r, z, lw: layout(n, t, r, z, note="green: stringers   orange: ribs   blue: spar seams"),

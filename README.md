@@ -34,7 +34,7 @@ You model an ordinary solid wing. Vase Wing cuts thin slits into it, so the sing
 
 - **Rib layout:** [spacing](docs/settings.md#rib-spacing), [angle](docs/settings.md#rib-angle), [start height](docs/settings.md#rib-start-height), [end height](docs/settings.md#rib-end-height)
 - **Rib shape:** [lightening holes](docs/settings.md#lightening-holes), [strip](docs/settings.md#rib-strip), [hole shape](docs/settings.md#hole-shape), [return coefficient](docs/settings.md#rib-return-coefficient), [contact length](docs/settings.md#contact-length), [overhang limit](docs/settings.md#rib-overhang-limit), [one-sided ribs](docs/settings.md#one-sided-ribs)
-- **Stringers:** [stringers per bay](docs/settings.md#stringers-per-bay), [stringer height](docs/settings.md#stringer-height), [zigzag](docs/settings.md#stringer-zigzag), [zigzag width](docs/settings.md#stringer-zigzag-width)
+- **Stringers:** [stringers per bay](docs/settings.md#stringers-per-bay), [position](docs/settings.md#stringer-position), [stringer height](docs/settings.md#stringer-height), [zigzag](docs/settings.md#stringer-zigzag), [zigzag width](docs/settings.md#stringer-zigzag-width)
 - **Lines:** [slit width](docs/settings.md#slit-width), [line width](docs/settings.md#line-width), [layer height](docs/settings.md#layer-height)
 - **Spar holes:** [seam zigzag](docs/settings.md#seam-zigzag)
 - **Layers:** [stagger crossings](docs/settings.md#stagger-crossings), [top layers](docs/settings.md#top-layers), [bottom layers](docs/settings.md#bottom-layers)
@@ -82,7 +82,8 @@ For the plugin, click **Configure** at the bottom of the **Others** tab. For the
 | How quickly a rib returns to the skin after a crossing, for straight holes: the edge leans at this × 90°, so 0.5 is 45° and 1 is at once | `rib_return_coefficient` | `--rib-return-coefficient` | 0.5 |
 | Height around each crossing where the ribs stay full depth, in mm | `contact_length` | `--contact-length` | 3 |
 | Each rib grows from one skin and reaches across to the other, instead of two halves meeting in the middle | `one_sided_ribs` | `--one-sided-ribs` | Off |
-| Stringers: stiffeners along the span on both skins, spaced evenly across each bay between the ribs and centred on it. 0 is none | `stringers_per_bay` | `--stringers-per-bay` | 0 |
+| Stringers: stiffeners along the span on both skins, in each bay between neighbouring rib crossings. 0 is none | `stringers_per_bay` | `--stringers-per-bay` | 0 |
+| Stringers centred between the rib crossings (`bay`), or in line with them (`intersection`) | `stringer_position` | `--stringer-position` | bay |
 | How far each stringer reaches in from the skin, in mm | `stringer_height` | `--stringer-height` | 2 |
 | Stringers weave from side to side like the spar seams, by this width in mm | `stringer_zigzag`, `stringer_zigzag_width` | `--stringer-zigzag`, `--stringer-zigzag-width` | Off, 2 |
 | Gap between the two lines of a rib, in mm. Smaller puts them closer together | `slit_width` | `--slit` | 0.02 in the plugin, 0.11 in the converter. **Recommended: 0.02**, which has worked well for the author |

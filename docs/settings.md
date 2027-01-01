@@ -23,6 +23,7 @@ The defaults sliced correctly. They have not been tested for strength. See [What
 | [Rib overhang limit](#rib-overhang-limit) | `rib_overhang_limit` | `--rib-overhang-limit` | 45° | More than 0° | 90° (no limit) |
 | [One-sided ribs](#one-sided-ribs) | `one_sided_ribs` | `--one-sided-ribs` | Off | Off | On |
 | [Stringers per bay](#stringers-per-bay) | `stringers_per_bay` | `--stringers-per-bay` | 0 (none) | 0 | 10, and at least 3 mm apart |
+| [Stringer position](#stringer-position) | `stringer_position` | `--stringer-position` | bay | bay or intersection | |
 | [Stringer height](#stringer-height) | `stringer_height` | `--stringer-height` | 2 mm | 0.5 mm | 20 mm |
 | [Stringer zigzag](#stringer-zigzag) | `stringer_zigzag` | `--stringer-zigzag` | Off | Off | On |
 | [Stringer zigzag width](#stringer-zigzag-width) | `stringer_zigzag_width` | `--stringer-zigzag-width` | 2 mm | 0.6 mm | 20 mm, and the gap between stringers |
@@ -219,7 +220,7 @@ Stringers have been checked by the planner only. They have not been sliced or pr
 
 ### Stringers per bay
 
-How many stringers go in each bay, the diamond between two ribs of each set. They are spaced evenly across the bay at its widest point and centred on it, and each runs from the rib below to the rib above. With equal rib spacings and `--no-stagger`, stringers in bays stacked one above another line up, and are joined through the crossing between them into one long stringer. With staggered ribs, the default, each bay's stringers sit at its own centre. With a single set of ribs there are no closed bays, so stringers run the full height, spaced evenly between the ribs. Stringers need at least one set of ribs, and must stay at least 3 mm apart.
+How many stringers go in each bay: the space between two neighbouring rib crossings, along the chord. Each diamond between the ribs has crossings at its middle and at both sides, so it holds two bays side by side. Stringers are spaced evenly across each bay and centred on it, and each runs from the rib below to the rib above. With equal rib spacings and `--no-stagger`, they line up from one diamond to the next, and are joined into straight stringers that run the full height, halfway between the columns of crossings. With staggered ribs, the default, each diamond's stringers sit between its own crossings. With a single set of ribs there are no crossings, so stringers run the full height, spaced evenly between the ribs. Stringers need at least one set of ribs, and must stay at least 3 mm apart.
 
 | Plugin | Converter | Default | Min | Max |
 |---|---|---|---|---|
@@ -228,7 +229,23 @@ How many stringers go in each bay, the diamond between two ribs of each set. The
 | 1 | 3 |
 |---|---|
 | ![Side view with one stringer per bay](settings/stringers_per_bay-small.png) | ![Side view with three stringers per bay](settings/stringers_per_bay-large.png) |
-| One stringer in the centre of each bay, from rib to rib | Three across each bay. The outer ones are shorter, because the bay narrows toward its ends |
+| The ribs are staggered, as by default, so each diamond gets its own stringers, one between each pair of its crossings | Three in each bay. The outer ones are shorter, because the diamond narrows toward its ends |
+
+### Stringer position
+
+Where stringers sit relative to the rib crossings.
+
+| Plugin | Converter | Default |
+|---|---|---|
+| `stringer_position` | `--stringer-position` | bay |
+
+- **bay**: centred between neighbouring crossings, as described above. Seen from above, the stringers sit in the middle of the openings in the ribs, and never at a crossing.
+- **intersection**: in line with the crossings. Each diamond's stringers are spaced evenly across the whole diamond, so with 1 per bay there is one in its middle, which lines up with the crossings above and below it. With equal spacings and `--no-stagger`, it runs through them as one straight stringer.
+
+| bay | intersection |
+|---|---|
+| ![Side view with stringers between the crossings](settings/stringer_position-bay.png) | ![Side view with stringers through the crossings](settings/stringer_position-intersection.png) |
+| 1 per bay with `--no-stagger`: straight stringers halfway between the columns of crossings (red circles) | 1 per bay with `--no-stagger`: straight stringers through the crossings |
 
 ### Stringer height
 

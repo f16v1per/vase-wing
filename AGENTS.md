@@ -37,7 +37,8 @@ A 225 mm panel takes roughly 25 to 45 seconds to convert. `inspect` takes a few 
 | `--rib-return-coefficient C` | 0.5 | Straight holes: how quickly a rib returns to the skin after a crossing. The edge leans at C × 90 degrees: 0.5 is 45, 1 is at once, 0 gives solid ribs. The upper side still keeps to `--rib-overhang-limit`. Not sliced or printed |
 | `--contact-length MM` | 3 | Height around each crossing where the ribs stay full depth. Larger is stiffer and heavier |
 | `--one-sided-ribs` | off | Each rib grows from one skin, the one the spar holes sit nearest, and reaches across to touch the other. Past a hole in its way, the far skin gets its own half |
-| `--stringers-per-bay N` | 0 | Stiffeners along the span on both skins, spaced evenly across each bay (the diamond between ribs) and centred on it, each from rib to rib. In-line ones join through crossings. 0 is none. They must stay at least 3 mm apart. Not sliced or printed |
+| `--stringers-per-bay N` | 0 | Stiffeners along the span on both skins, spaced evenly in each bay between neighbouring rib crossings, each from rib to rib. In-line ones join into one. 0 is none. They must stay at least 3 mm apart. Not sliced or printed |
+| `--stringer-position WHERE` | bay | `bay` centres stringers between neighbouring rib crossings; `intersection` puts them in line with the crossings, centred on each diamond between ribs |
 | `--stringer-height MM` | 2 | How far each stringer reaches in from the skin, 0.5 to 20. They are left out where the two skins' stringers would meet |
 | `--stringer-zigzag` | off | Stringers weave from side to side like the spar seams, all in step |
 | `--stringer-zigzag-width MM` | 2 | Side-to-side width of that zigzag, 0.6 up to the gap between stringers |

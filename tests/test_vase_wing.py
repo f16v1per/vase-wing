@@ -121,8 +121,8 @@ def test_rib_shape_options(_):
 
 
 def test_stringers(_):
-    """Stringers run straight along the span on both skins, stringer_height deep, evenly spaced across each bay between the
-    ribs and centred on it. Stacked in line, as with equal spacings, they join through the crossings."""
+    """Stringers run straight along the span on both skins, stringer_height deep. "bay" centres them between neighbouring
+    crossings, "intersection" in line with the crossings. In line from one diamond to the next, they join into one."""
     m, lh = wing(), 0.2
     zs = (np.arange(150) + 0.5) * lh
     S = vc.section(m, zs)
@@ -134,15 +134,21 @@ def test_stringers(_):
 
     _, _, none = plan()
     assert not none
-    for per_bay, height, p2 in ((1, 2.0, 25), (2, 3.0, 25), (1, 2.0, 30)):
-        rec, notes, st = plan(stringers_per_bay=per_bay, stringer_height=height, rib_spacing_2=p2)
-        every = 25 / (per_bay + 1)                    # the bay is 25 mm wide at its middle: the smaller spacing
-        want = [(j + 1) * every - 12.5 for j in range(per_bay)]
+    for where, per_bay, height, p2, joined in (("bay", 1, 2.0, 25, True), ("bay", 2, 3.0, 25, True), ("bay", 1, 2.0, 30, None),
+                                               ("intersection", 1, 2.0, 25, True), ("intersection", 2, 2.0, 25, False)):
+        rec, notes, st = plan(stringers_per_bay=per_bay, stringer_height=height, rib_spacing_2=p2, stringer_position=where)
+        # each diamond is 25 mm wide at its middle, the smaller spacing, with crossings at its middle and both sides
+        if where == "bay":                            # each half of the diamond divided evenly
+            want = [side * 6.25 + (j + 1) * 12.5 / (per_bay + 1) - 6.25 for side in (-1, 1) for j in range(per_bay)]
+        else:
+            want = [(j + 1) * 25 / (per_bay + 1) - 12.5 for j in range(per_bay)]
         assert any(k > 0 for k in st) and any(k < 0 for k in st), st.keys()
-        checked = 0
+        checked, full_depth = 0, 0
         for rows in st.values():
             assert len({round(r[1], 6) for r in rows}) == 1   # straight along the span
-            assert abs(max(b - a - 1 for *_, a, b in rows) - height) < 1e-6
+            deepest = max(b - a - 1 for *_, a, b in rows)
+            assert deepest < height + 1e-6
+            full_depth += deepest > height - 1e-6     # short pieces, and ones cut short beside a hole, may never get there
             for i, x, _, _ in rows:                   # ribs run along x = k * 25 + z and x = k * p2 - z
                 u, v = (x - zs[i]) / 25, (x + zs[i]) / p2
                 if 0.02 < u % 1 < 0.98 and 0.02 < v % 1 < 0.98:
@@ -152,12 +158,14 @@ def test_stringers(_):
                     assert min(abs(x - xc - w) for w in want) < 1e-6, (x, xc, want)
                     checked += 1
         assert checked > 500, checked
+        assert full_depth > 0.8 * len(st), (full_depth, len(st))
         longest = max(len(v) for v in st.values())
-        assert (longest > 140) == (p2 == 25 and per_bay == 1), longest   # in line only when centred in equal bays
+        if joined is not None:                        # unequal spacings may still bring stringers in line by chance
+            assert (longest > 140) == joined, (where, per_bay, p2, longest)
         assert any(n.startswith(f"{len(st) // 2} stringer lengths, {height:g} mm high") for n in notes), notes
         solid, _ = vc.build(m, rec, zs, vc.core.DEFAULTS["slit_width"])
         assert not vc.check(solid, lh, 0.42, 0.004, rec["loose"])[2]
-    for bad in ({"stringers_per_bay": 1.5}, {"stringers_per_bay": -1}, {"stringers_per_bay": 11}, {"stringers_per_bay": 1, "stringer_height": 0.2},
+    for bad in ({"stringers_per_bay": 1, "stringer_position": "middle"}, {"stringers_per_bay": 1.5}, {"stringers_per_bay": -1}, {"stringers_per_bay": 11}, {"stringers_per_bay": 1, "stringer_height": 0.2},
                 {"stringers_per_bay": 4, "rib_spacing_1": 10, "rib_spacing_2": 10}, {"stringers_per_bay": 1, "rib_spacing_1": 0, "rib_spacing_2": 0}):
         try:
             plan(**bad)

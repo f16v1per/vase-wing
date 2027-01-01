@@ -26,7 +26,8 @@ Under **Plugin Configuration**, at the bottom of the **Others** tab, click **Con
 | `rib_return_coefficient` | 0.5 | Straight holes: the edge leans at this x 90 degrees, so 0.5 is 45 and 1 returns to the skin at once |
 | `contact_length` | 3 | Height around each crossing, in mm, where the ribs stay full depth |
 | `one_sided_ribs` | false | Each rib grows from one skin and reaches across to touch the other |
-| `stringers_per_bay` | 0 | Stiffeners along the span on both skins, spaced evenly across each bay between the ribs. 0 is none. Not sliced or printed yet |
+| `stringers_per_bay` | 0 | Stiffeners along the span on both skins, in each bay between rib crossings. 0 is none. Not sliced or printed yet |
+| `stringer_position` | bay | bay: centred between the rib crossings. intersection: in line with them |
 | `stringer_height` | 2 | How far each stringer reaches in from the skin, in mm |
 | `stringer_zigzag` | false | Stringers weave from side to side like the spar seams |
 | `stringer_zigzag_width` | 2 | Side-to-side width of that zigzag, in mm |
