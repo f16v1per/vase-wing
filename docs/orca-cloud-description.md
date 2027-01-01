@@ -34,6 +34,7 @@ Under **Plugin Configuration**, at the bottom of the **Others** tab, click **Con
 | `stringer_zigzag_width` | 2 | Side-to-side width of that zigzag, in mm |
 | `slit_width` | 0.02 | Gap between the two lines of a rib, in mm. Smaller puts them closer together |
 | `seam_zigzag` | 0.25 | How far spar hole seams weave from side to side, as a part of the hole's width, up to 0.5. The two seams of a hole weave a quarter wave apart. 0 is straight |
+| `seam_side` | nearest | Skin the spar holes open through: nearest, bottom or top. Top is the side the camber bulges toward. Symmetric sections only take nearest |
 | `stagger_crossings` | true | Keeps ribs from all crossing on one layer, which can print as a weak line. It widens the second spacing by up to 15% when both are equal. false keeps them equal |
 | `top_layers` | 3 | Layers that close the top. 0 leaves it open |
 | `bottom_layers` | 3 | Follows your Bottom shell layers setting. 0 turns off the fix that starts each layer away from the ribs |

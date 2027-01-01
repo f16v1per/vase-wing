@@ -32,6 +32,7 @@ The defaults sliced correctly. They have not been tested for strength. See [What
 | [Stringer zigzag width](#stringer-zigzag-width) | `stringer_zigzag_width` | `--stringer-zigzag-width` | 2 mm | 0.6 mm | 20 mm, and the gap between stringers |
 | [Slit width](#slit-width) | `slit_width` | `--slit` | 0.02 mm in the plugin, 0.11 mm in the converter | 0.02 mm | 0.3 mm |
 | [Seam zigzag](#seam-zigzag) | `seam_zigzag` | `--seam-zigzag` | 0.25 | 0 (straight) | 0.5 |
+| [Seam side](#seam-side) | `seam_side` | `--seam-side` | nearest | nearest, bottom or top | |
 | [Stagger crossings](#stagger-crossings) | `stagger_crossings` | `--no-stagger` turns it off | On | Off | On |
 | [Top layers](#top-layers) | `top_layers` | `--top-layers` | 3 | 0 (open) | None checked |
 | [Bottom layers](#bottom-layers) | `bottom_layers` | `--bottom-layers` | 3 | 0 (off) | None checked |
@@ -200,7 +201,7 @@ Above 45° has not been printed. Check the slicer preview for walls that start o
 
 ### One-sided ribs
 
-Normally each rib is two halves, one from each skin, that meet in the middle. One-sided ribs grow from one skin only, the one the spar holes sit nearest, and reach across to touch the other. Where a hole is in the way, the far skin gets its own half.
+Normally each rib is two halves, one from each skin, that meet in the middle. One-sided ribs grow from one skin only, the one the spar holes open through (see [Seam side](#seam-side)), and reach across to touch the other. Where a hole is in the way, the far skin gets its own half.
 
 | Plugin | Converter | Default |
 |---|---|---|
@@ -369,6 +370,16 @@ A larger value is used as 0.5, with a note. Seams in small holes, or in holes sh
 | Small: 0 (straight) | Large: 0.5 |
 |---|---|
 | ![Straight seams beside a spar hole](settings/seam_zigzag-small.png) | ![Zigzag seams beside a spar hole](settings/seam_zigzag-large.png) |
+
+### Seam side
+
+The skin that the spar holes and pockets open through. The joining seam shows on the outside as a thin line along the span, so you may want it on the bottom, or the top. `nearest` opens each hole through the skin it sits closest to, which gives the shortest seams. `bottom` and `top` find the top from the camber: the line halfway between the two skins bulges toward the top. [One-sided ribs](#one-sided-ribs) grow from the same skin.
+
+| Plugin | Converter | Default | Choices |
+|---|---|---|---|
+| `seam_side` | `--seam-side` | nearest | nearest, bottom or top |
+
+A symmetric section, such as most tails, has no top or bottom: `bottom` and `top` are refused when the mean camber is under 0.5% of the chord. With `nearest`, if the near skin does not give one line, the seams move to the other skin. With `bottom` or `top` they stay, and the wing is refused instead. The notes say which skin was used and the camber found. Seams on the far skin are longer. This setting has been checked with the planner, not sliced or printed.
 
 ---
 

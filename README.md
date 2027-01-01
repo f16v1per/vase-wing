@@ -38,7 +38,7 @@ You model an ordinary solid wing. Vase Wing cuts thin slits into it, so the sing
 - **Rib shape:** [lightening holes](docs/settings.md#lightening-holes), [strip](docs/settings.md#rib-strip), [hole shape](docs/settings.md#hole-shape), [return coefficient](docs/settings.md#rib-return-coefficient), [contact length](docs/settings.md#contact-length), [overhang limit](docs/settings.md#rib-overhang-limit), [one-sided ribs](docs/settings.md#one-sided-ribs)
 - **Stringers:** [stringers per bay](docs/settings.md#stringers-per-bay), [direction](docs/settings.md#stringer-direction), [position](docs/settings.md#stringer-position), [stringer height](docs/settings.md#stringer-height), [zigzag](docs/settings.md#stringer-zigzag), [zigzag width](docs/settings.md#stringer-zigzag-width)
 - **Lines:** [slit width](docs/settings.md#slit-width), [line width](docs/settings.md#line-width), [layer height](docs/settings.md#layer-height)
-- **Spar holes:** [seam zigzag](docs/settings.md#seam-zigzag)
+- **Spar holes:** [seam zigzag](docs/settings.md#seam-zigzag), [seam side](docs/settings.md#seam-side)
 - **Layers:** [stagger crossings](docs/settings.md#stagger-crossings), [top layers](docs/settings.md#top-layers), [bottom layers](docs/settings.md#bottom-layers)
 - **Wings that split:** [tie separate pieces](docs/settings.md#tie-separate-pieces)
 
@@ -91,6 +91,7 @@ For the plugin, click **Configure** at the bottom of the **Others** tab. For the
 | Stringers weave from side to side like the spar seams, by this width in mm | `stringer_zigzag`, `stringer_zigzag_width` | `--stringer-zigzag`, `--stringer-zigzag-width` | Off, 2 |
 | Gap between the two lines of a rib, in mm. Smaller puts them closer together | `slit_width` | `--slit` | 0.02 in the plugin, 0.11 in the converter. **Recommended: 0.02**, which has worked well for the author |
 | How far spar hole seams weave from side to side, as a part of the hole's width, up to 0.5. The two seams of a hole weave a quarter wave apart. 0 is straight | `seam_zigzag` | `--seam-zigzag` | 0.25 |
+| Skin the spar holes open through: the one they sit `nearest`, or the `bottom` or `top`, found from the camber. Symmetric sections only take `nearest` | `seam_side` | `--seam-side` | nearest |
 | Keeping the ribs from all crossing on one layer, by widening the second spacing up to 15% when both are equal | `stagger_crossings` | `--no-stagger` turns it off | On |
 | Layers that close the top. 0 leaves it open | `top_layers` | `--top-layers` | 3 |
 | Solid layers at the bottom. Must match the slicer | `bottom_layers`, follows the slicer | `--bottom-layers` | 3 |
@@ -140,6 +141,8 @@ It is not made for fuselages. A wing that splits into pieces near its end, such 
 **Version 0.5.0, rib opening shapes, contact length, one-sided ribs, rib overhang limit, seam zigzag up to half the hole width (it was limited to 3 mm), and the two seams of a spar hole weave out of step:** checked with the automatic tests and the converter on one generated wing and one real wing. The ribs with default settings are the same as 0.4.8. The seams differ: the upper seam of each spar hole now runs a quarter wave behind the lower one, and seams in holes wider than 12 mm weave further. It has not been sliced or printed.
 
 **Version 0.5.1, stringers, stringers parallel to the ribs, and the rib return coefficient:** checked with the automatic tests and the converter on one generated wing. With the new settings at their defaults, stringers off and a coefficient of 0.5, the output is the same as 0.5.0. It has not been sliced or printed.
+
+**Version 0.5.2, seam side:** the spar holes and pockets can open through the bottom or top skin, found from the camber. Checked with the automatic tests on one generated cambered wing. With the default, nearest, the output is the same as 0.5.1, apart from a new note naming the skin. It has not been sliced or printed.
 
 Development was on Windows. The automatic tests also run on Linux. Strength has not been tested.
 

@@ -323,6 +323,52 @@ def test_seam_zigzag_is_capped(_):
     assert not all(p.equals(q) for p, q in zip(b, c))
 
 
+def cambered(span=30.0, chord=120.0):
+    """The wing above with 4% camber toward +y, the top. Its spar holes sit 1 mm below the camber line, nearer the bottom."""
+    x = (1 - np.cos(np.linspace(0, np.pi, 60))) / 2
+    t = 0.75 * (0.2969 * np.sqrt(x) - 0.126 * x - 0.3516 * x**2 + 0.2843 * x**3 - 0.1015 * x**4) + 0.006 * x
+    yc = 0.16 * x * (1 - x)
+    outline = np.r_[np.c_[x, yc + t], np.c_[x, yc - t][::-1]] * chord
+    p = Polygon(outline).buffer(0)
+    for xh, r in ((0.3, 4), (0.625, 2.5)):
+        p = p.difference(Point(xh * chord, 0.16 * xh * (1 - xh) * chord - 1).buffer(r))
+    return trimesh.creation.extrude_polygon(p, span)
+
+
+def test_seam_side(_):
+    """seam_side bottom and top open the holes through the skin the camber names, whichever the holes sit nearest. A
+    symmetric section has no top or bottom, so it is refused. nearest keeps the old choice."""
+    m, zs = cambered(), (np.arange(150) + 0.5) * 0.2
+    S = vc.section(m, zs)
+    near = lambda turn, to: abs((turn - to + 180) % 360 - 180) < 30   # the model's +y, its top, lies along +y at turn 0
+    turns = {}
+    for side in ("nearest", "bottom", "top"):
+        rec = {}
+        _, notes = vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "seam_side": side}, rec)
+        turns[side] = rec["turn"]
+        where = "top" if side == "top" else "bottom"
+        assert any(f"open through the {where} skin" in n for n in notes), (side, notes)
+        assert {r[0] for (kind, _), v in rec["slits"].items() if kind == "join" for r in v} == set(range(150)), side
+        solid, _ = vc.build(m, rec, zs, vc.core.DEFAULTS["slit_width"])
+        assert not vc.check(solid, 0.2, 0.42, 0.004, rec["loose"])[2], side
+    assert near(turns["bottom"], 0) and near(turns["top"], 180) and turns["nearest"] == turns["bottom"], turns
+    a, _ = vc.core.plan(S, zs, 0.42, dict(vc.core.DEFAULTS))
+    b, _ = vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "seam_side": "nearest"})
+    assert all(p.equals(q) for p, q in zip(a, b))
+    flat = vc.section(wing(), zs)
+    for side in ("bottom", "top"):
+        try:
+            vc.core.plan(flat, zs, 0.42, {**vc.core.DEFAULTS, "seam_side": side})
+            raise AssertionError("a symmetric section was given a " + side)
+        except vc.core.Refuse as e:
+            assert "symmetric" in str(e), e
+    try:
+        vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "seam_side": "upper"})
+        raise AssertionError("seam_side upper was accepted")
+    except vc.core.Refuse as e:
+        assert "nearest, bottom or top" in str(e), e
+
+
 def test_stagger_is_capped(_):
     """The second rib spacing is widened by 15% at most, and not at all when staggering is off."""
     zs = (np.arange(150) + 0.5) * 0.2

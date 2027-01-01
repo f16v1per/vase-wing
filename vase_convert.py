@@ -338,6 +338,10 @@ def draw(S, zs, out, title):
 # ------------------------------------------------------------------ commands
 def advice(text):
     t = text.lower()
+    if "seam_side" in t and "symmetric" in t:
+        return "Use --seam-side nearest: this section has no camber, so it has no top or bottom."
+    if "seam_side nearest" in t:
+        return "Try --seam-side nearest, which lets the seams move to the other skin. Otherwise try --rib-spacing 40 or 50, or a smaller --line-width."
     if "bridge_islands" in t:
         return "Convert again without --no-tie."
     if "rib_start_z" in t:
@@ -420,7 +424,7 @@ def convert(a):
            "rib_overhang_limit": a.rib_overhang_limit, "stringers_per_bay": a.stringers_per_bay, "stringer_height": a.stringer_height,
            "stringer_zigzag": a.stringer_zigzag, "stringer_zigzag_width": a.stringer_zigzag_width,
            "rib_return_coefficient": a.rib_return_coefficient, "stringer_position": a.stringer_position,
-           "stringer_direction": a.stringer_direction}
+           "stringer_direction": a.stringer_direction, "seam_side": a.seam_side}
     n = int(round(m.extents[2] / a.layer_height))
     zs = (np.arange(n) + 0.5) * a.layer_height
     zs = zs[zs < m.extents[2]]
@@ -505,6 +509,7 @@ def main():
     q.add_argument("--stringer-zigzag", action="store_true", help="stringers weave from side to side like the spar seams")
     q.add_argument("--stringer-zigzag-width", type=float, default=2.0, metavar="MM", help="side to side width of the stringer zigzag, 0.6 mm up to the gap between stringers")
     q.add_argument("--seam-zigzag", type=float, default=0.25, metavar="PART", help="tube seams sweep side to side by this part of the hole width, up to 0.5; 0 keeps them straight")
+    q.add_argument("--seam-side", choices=["nearest", "bottom", "top"], default="nearest", help="skin the spar holes and pockets open through: the one they sit nearest, or the bottom or top, found from the camber; one-sided ribs grow from it too")
     q.add_argument("--top-layers", type=int, default=3, metavar="N", help="close upward-facing ends with N layers; 0 leaves them open")
     q.add_argument("--no-stagger", action="store_true", help="keep equal rib spacings exactly, so all ribs cross on the same layers")
     q.add_argument("--no-tie", action="store_true", help="refuse a wing that splits into pieces instead of tying it together")
