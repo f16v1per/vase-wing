@@ -1,5 +1,9 @@
 **Print solid wing models in spiral vase mode.** Vase Wing cuts thin slits into each layer, so the single vase line also draws crossing ribs, joins spar holes and pockets to the skin, and closes the top. Your model file is not changed.
 
+## New in 0.5.2
+
+**Choose which skin the spar seams come out of.** Each spar hole is joined to the outside by a thin seam, which shows as a line along the span. Set `seam_side` to `bottom` to keep it on the underside, or `top`. Vase Wing finds the top itself, from the wing's camber. Symmetric sections, like most tails, have no top or bottom, so they keep the default, `nearest`. Checked with the automatic tests, not sliced or printed yet.
+
 ## How to use
 
 1. Load a **solid** wing panel: no modelled ribs, infill, or hollow skin.
@@ -13,6 +17,8 @@ No **Slicing Pipeline Plugin** section? Move the switch with three dots beside *
 ## Settings
 
 Under **Plugin Configuration**, at the bottom of the **Others** tab, click **Configure**. Change the values, save, and slice again.
+
+**Check the version that ran.** Vase Wing writes notes at the end of the G-code, on lines that start with `; Vase Wing:`. The last of them lists every setting it used. If a setting you changed is not in that list, an older version of the plugin is installed: update it. An older version ignores settings it does not know, without an error.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -34,7 +40,7 @@ Under **Plugin Configuration**, at the bottom of the **Others** tab, click **Con
 | `stringer_zigzag_width` | 2 | Side-to-side width of that zigzag, in mm |
 | `slit_width` | 0.02 | Gap between the two lines of a rib, in mm. Smaller puts them closer together |
 | `seam_zigzag` | 0.25 | How far spar hole seams weave from side to side, as a part of the hole's width, up to 0.5. The two seams of a hole weave a quarter wave apart. 0 is straight |
-| `seam_side` | nearest | Skin the spar holes open through: nearest, bottom or top. Top is the side the camber bulges toward. Symmetric sections only take nearest |
+| `seam_side` | nearest | Skin the spar hole seams come out of. nearest: the skin closest to the holes, the shortest seams. bottom or top: found from the camber, the more curved side being the top. Symmetric sections only take nearest |
 | `stagger_crossings` | true | Keeps ribs from all crossing on one layer, which can print as a weak line. It widens the second spacing by up to 15% when both are equal. false keeps them equal |
 | `top_layers` | 3 | Layers that close the top. 0 leaves it open |
 | `bottom_layers` | 3 | Follows your Bottom shell layers setting. 0 turns off the fix that starts each layer away from the ribs |
