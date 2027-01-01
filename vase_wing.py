@@ -6,7 +6,7 @@
 # name = "Vase Wing"
 # description = "Turns a solid wing panel, standing on end, into one that prints in spiral vase mode with ribs and spar tubes."
 # author = "f16v1per"
-# version = "0.5.1"
+# version = "0.5.2"
 # type = "slicing-pipeline"
 # ///
 """Vase Wing: print an ordinary solid wing panel in spiral vase mode.
@@ -49,6 +49,7 @@ DEFAULTS = {
     "stringer_zigzag_width": 2.0, # mm from one side of the zigzag to the other
     "rib_overhang_limit": 45.0, # degrees from vertical that a rib may lean out as it grows: the upper edge of each opening, and ribs growing out of the skin. Above 0, up to 90 = no limit
     "seam_zigzag": 0.25,      # tube seams sweep side to side by this part of the hole width, up to 0.5. 0 keeps them straight
+    "seam_side": "nearest",   # skin that spar holes and pockets open through: nearest (the skin they sit closest to), bottom or top. Top is the side the camber bulges toward. One-sided ribs grow from the same skin
     "stagger_crossings": True, # keep rib crossings off a shared layer, which prints as a weak line around the wing
     "top_layers": 3,          # layers that close upward-facing ends, 0 = open. The same single line snakes from skin to skin
     "bottom_layers": 3,       # solid bottom layers. In OrcaSlicer the slicer's own setting is used. The last one is filled so that every layer above starts at the wing's edge, clear of the ribs. 0 = leave it
@@ -62,6 +63,8 @@ MAX_ZIGZAG = 0.5          # widest zigzag of a seam, as a part of the hole width
 MAX_ANGLE = 60.0          # steeper ribs would overhang too far from one layer to the next
 MAX_STRINGERS = 10        # most stringers in one gap between ribs
 MIN_STRINGER_GAP = 3.0    # mm along the chord between stringers, or the skin between them could not be printed
+MIN_CAMBER = 0.005        # mean camber, as a part of the chord, below which a section counts as symmetric: it has no top or bottom
+SEAM_SIDES = ("nearest", "bottom", "top")
 
 
 class Refuse(Exception):
@@ -179,9 +182,12 @@ def plan(S, zs, lw, cfg, rec=None):
     n = len(S) - full[::-1].index(True)               # a slice level with the top face, or through a sharp tip, is empty
     if not all(full[:n]):
         raise Refuse(f"No material found at {zs[full.index(False)]:.1f} mm, with the wing above it. Is this one solid wing panel?")
+    side = _seam_side(cfg)
     try:
         out, note = _plan(S[:n], zs[:n], lw, cfg, None, rec)
     except NoLine as first:
+        if side != "nearest":                         # the other skin might work, but it was not asked for
+            raise NoLine(f"{first} The seams were kept on the {side} skin. seam_side nearest lets them move to the other skin, which may work.")
         try:
             out, note = _plan(S[:n], zs[:n], lw, cfg, first.turn + 180, rec)
         except Refuse:
@@ -189,8 +195,44 @@ def plan(S, zs, lw, cfg, rec=None):
     return out + [Polygon()] * (len(S) - n), note
 
 
-def _chord_angle(S):
-    """Turn that lays the chord along x, with the skin that the holes sit closest to underneath."""
+def _seam_side(cfg):
+    side = str(cfg.get("seam_side", "nearest")).strip().lower()
+    if side not in SEAM_SIDES:
+        raise Refuse("seam_side must be nearest, bottom or top.")
+    return side
+
+
+def _camber(S):
+    """Mean camber of sections laid with the chord along x, as a part of the chord. Positive when the camber line bulges
+    toward +y, which makes +y the top. The chord runs from the middle of one end to the middle of the other, so a slight
+    turn of the whole section does not read as camber."""
+    total, weight = 0.0, 0.0
+    for s in S[::max(1, len(S) // 40)]:
+        g = fill(s)
+        if g.is_empty:
+            continue
+        x0, _, x1, _ = g.bounds
+        c = x1 - x0
+        if c < 5:
+            continue
+        ends = [column(g, x) for x in (x0 + 0.01 * c, x1 - 0.01 * c)]
+        if not all(ends):
+            continue
+        (xa, ya), (xb, yb) = [(x, (e[0][0] + e[-1][1]) / 2) for x, e in zip((x0 + 0.01 * c, x1 - 0.01 * c), ends)]
+        mids = []
+        for x in np.linspace(x0 + 0.05 * c, x1 - 0.05 * c, 37):
+            col = column(g, x)
+            if col:
+                mids.append((col[0][0] + col[-1][1]) / 2 - (ya + (yb - ya) * (x - xa) / (xb - xa)))
+        if mids:
+            total += float(np.mean(mids))             # mm, summed over sections of every chord
+            weight += c
+    return total / weight if weight else 0.0
+
+
+def _chord_angle(S, side="nearest"):
+    """Turn that lays the chord along x, with the skin that the seams open through underneath: the one the holes sit
+    closest to, or the bottom or top as the camber shows it."""
     ref = S[len(S) // 2]
     if ref.is_empty:
         raise Refuse("No material found halfway up. Is this one solid wing panel?")
@@ -206,7 +248,12 @@ def _chord_angle(S):
                 a, b = column(h, x), column(Polygon(p.exterior), x)
                 if h.area > 0.5 and a and b:
                     below, above = min(below, a[0][0] - b[0][0]), min(above, b[-1][1] - a[-1][1])
-    return ang if below <= above else ang + 180
+    if side == "nearest":
+        return ang if below <= above else ang + 180
+    camber = _camber([affinity.rotate(s, -ang, origin=(0, 0)) for s in S])
+    if abs(camber) < MIN_CAMBER:                      # no top or bottom: _plan refuses, once it knows this is a wing
+        return ang
+    return ang if (camber > 0) == (side == "bottom") else ang + 180   # the seams open through the skin at -y
 
 
 def _plan(S, zs, lw, cfg, turn, rec=None):
@@ -288,11 +335,23 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
     S = [s if t.is_empty else s.difference(t) for s, t in zip(S, slot)]
 
     # work in a frame with the chord along x
-    ang = _chord_angle(S) if turn is None else turn
+    side = _seam_side(cfg)
+    ang = _chord_angle(S, side) if turn is None else turn
     S = [affinity.rotate(s, -ang, origin=(0, 0)) for s in S]
     b = fill(S[n // 2]).bounds
     if (b[2] - b[0]) < 2 * (b[3] - b[1]):
         raise Refuse("This does not look like a wing standing on end. Rotate it so the span points up.")
+    camber = _camber(S)
+    if side != "nearest" and abs(camber) < MIN_CAMBER:
+        raise Refuse(f"seam_side {side} needs a cambered section, but this one is symmetric (mean camber {100 * abs(camber):.1f}% of the chord), "
+                     "so it has no top or bottom. Use seam_side nearest.")
+    if abs(camber) >= MIN_CAMBER:
+        note.append(f"Spar holes and pockets open through the {'bottom' if camber > 0 else 'top'} skin "
+                    f"(mean camber {100 * abs(camber):.1f}% of the chord), " + ("as seam_side asked." if side != "nearest" else
+                    "the skin they sit nearest." if turn is None else "the skin they sit furthest from, because the near one did not give one line."))
+    else:
+        note.append("The section is symmetric, so it has no top or bottom. Spar holes and pockets open through the skin they sit "
+                    + ("nearest." if turn is None else "furthest from, because the near one did not give one line."))
 
     if cfg["stagger_crossings"] and len(sets) == 2 and abs(sets[0][1] - sets[1][1]) < 0.02 * sets[0][1] and abs(sets[0][0] - sets[1][0]) > 0.05:
         wide = 1 + min(MAX_STAGGER, 1 / max(1, round((b[2] - b[0]) / sets[1][1])))
