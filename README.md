@@ -128,7 +128,7 @@ It is not made for fuselages. A wing that splits into pieces near its end, such 
 
 **Version 0.4.8, ribs beside a spar tube reach its wall:** checked with the automatic tests and the planner on four real wings. It has not been sliced or printed.
 
-**Version 0.4.9, rib opening shapes, contact length, one-sided ribs, rib overhang limit, seam zigzag up to half the hole width (it was limited to 3 mm), and the two seams of a spar hole weave out of step:** checked with the automatic tests and the converter on one generated wing and one real wing. The ribs with default settings are the same as 0.4.8. The seams differ: the upper seam of each spar hole now runs a quarter wave behind the lower one, and seams in holes wider than 12 mm weave further. It has not been sliced or printed.
+**Version 0.5.0, rib opening shapes, contact length, one-sided ribs, rib overhang limit, seam zigzag up to half the hole width (it was limited to 3 mm), and the two seams of a spar hole weave out of step:** checked with the automatic tests and the converter on one generated wing and one real wing. The ribs with default settings are the same as 0.4.8. The seams differ: the upper seam of each spar hole now runs a quarter wave behind the lower one, and seams in holes wider than 12 mm weave further. It has not been sliced or printed.
 
 Development was on Windows. The automatic tests also run on Linux. Strength has not been tested.
 
