@@ -38,9 +38,10 @@ A 225 mm panel takes roughly 25 to 45 seconds to convert. `inspect` takes a few 
 | `--contact-length MM` | 3 | Height around each crossing where the ribs stay full depth. Larger is stiffer and heavier |
 | `--one-sided-ribs` | off | Each rib grows from one skin, the one the spar holes sit nearest, and reaches across to touch the other. Past a hole in its way, the far skin gets its own half |
 | `--stringers-per-bay N` | 0 | Stiffeners along the span on both skins, spaced evenly in each bay between neighbouring rib crossings, each from rib to rib. In-line ones join into one. 0 is none. They must stay at least 3 mm apart. Not sliced or printed |
-| `--stringer-position WHERE` | bay | `bay` centres stringers between neighbouring rib crossings; `intersection` puts them in line with the crossings, centred on each diamond between ribs |
+| `--stringer-direction DIR` | span | `span` runs stringers straight along the span; `ribs` runs them parallel to each set of ribs, halfway between its ribs at 1 per bay, so the two sets cross in the middle of each diamond. More crossings mean more short openings in the skin |
+| `--stringer-position WHERE` | bay | Stringers along the span only. `bay` centres them between neighbouring rib crossings; `intersection` puts them in line with the crossings, centred on each diamond between ribs |
 | `--stringer-height MM` | 2 | How far each stringer reaches in from the skin, 0.5 to 20. They are left out where the two skins' stringers would meet |
-| `--stringer-zigzag` | off | Stringers weave from side to side like the spar seams, all in step |
+| `--stringer-zigzag` | off | Stringers weave from side to side like the spar seams, all in step. The zigzag never leans past `--rib-overhang-limit`: parallel to the ribs it gets only what the ribs' lean leaves, and at 45 degree ribs with the default limit it is refused |
 | `--stringer-zigzag-width MM` | 2 | Side-to-side width of that zigzag, 0.6 up to the gap between stringers |
 | `--seam-zigzag PART` | 0.25 | Tube seams weave side to side by this part of the hole width, so they cannot unzip. Up to 0.5. The two seams of a hole weave a quarter wave apart. 0 keeps them straight |
 | `--top-layers N` | 3 | 0 leaves the ends open. Close upward-facing ends with N layers of the same single line: the first runs skin to skin, then +45 and -45 degrees in turn. Holes stay open. 3 and 4 have been sliced, not printed. Use the slicer's layer height |

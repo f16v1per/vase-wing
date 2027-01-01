@@ -43,6 +43,7 @@ DEFAULTS = {
     "one_sided_ribs": False,  # each rib grows from one skin and reaches across to the other, instead of two halves meeting in the middle
     "stringers_per_bay": 0,   # straight stiffeners along the span on both skins, in each gap between the lines where ribs cross. 0 = none
     "stringer_height": 2.0,   # mm each stringer reaches in from the skin
+    "stringer_direction": "span", # span: straight along the span. ribs: parallel to each set of ribs, so the two sets of stringers cross in the middle of each diamond
     "stringer_position": "bay", # bay: centred between neighbouring rib crossings. intersection: in line with the crossings, centred on each diamond between ribs
     "stringer_zigzag": False, # stringers weave from side to side like the spar seams, instead of running straight
     "stringer_zigzag_width": 2.0, # mm from one side of the zigzag to the other
@@ -265,6 +266,10 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
     if on_crossings not in ("bay", "intersection"):
         raise Refuse("stringer_position must be bay or intersection.")
     on_crossings = on_crossings == "intersection"
+    along_ribs = str(cfg["stringer_direction"]).strip().lower()
+    if along_ribs not in ("span", "ribs"):
+        raise Refuse("stringer_direction must be span or ribs.")
+    along_ribs = along_ribs == "ribs"
     if stringers and stringer_zig and not 0.6 <= stringer_zw <= 20:
         raise Refuse("stringer_zigzag_width must be 0.6 to 20 mm. A narrower zigzag would not cross the gap between the lines.")
     if stringers and not sets:
@@ -653,12 +658,49 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
         reach = [0.0, lean * span]
         for k in range(math.floor((x_min - max(reach)) / p), math.ceil((x_max - min(reach)) / p) + 1):
             make(k * p)
-    # stringers: straight along the span, each from the rib below to the rib above. A diamond between two ribs of each set
+    # stringers along the span ("span"): each from the rib below to the rib above. A diamond between two ribs of each set
     # has crossings at its middle and at both sides. "bay" divides each half of it evenly, so stringers sit between
     # neighbouring crossings. "intersection" divides the whole diamond, so one stringer lines up with the crossings above and
     # below. Stringers in line from one diamond to the next (equal spacings give this) are joined into one where they meet
     stringer_ids = set()
     if stringers:
+        zw = stringer_zw if stringer_zig else 0.0
+        # the zigzag leans like the seams, 42 degrees, but no further than rib_overhang_limit leaves after the stringer's own lean
+        own = max(abs(t) for t, _ in sets) if along_ribs else 0.0
+        zig_slope = min(0.9, rib_rate - own)
+        if zw and zig_slope < 0.1:
+            raise Refuse(f"stringer_zigzag has no room to lean: ribs at {math.degrees(math.atan(own)):.0f} degrees already use the "
+                         f"rib_overhang_limit of {overhang:g} degrees. Raise rib_overhang_limit, use smaller rib angles, or turn off stringer_zigzag.")
+        half = zw / zig_slope if zw else 1.0          # mm of height per sweep
+
+        def wave(z):                                  # in step on every stringer, so neighbours never close up
+            return zw * (abs((z / half) % 2 - 1) - 0.5) if zw else 0.0
+        zig_note = (f", weaving {zw:g} mm side to side" + (f" and leaning at most {math.degrees(math.atan(zig_slope)):.0f} degrees more than the stringer, "
+                    "to keep within rib_overhang_limit" if zig_slope < 0.9 else "")) if zw else ""
+
+    if stringers and along_ribs:
+        # parallel to each set of ribs, evenly spaced between neighbouring ribs of that set. With one per gap, the stringers of
+        # one set cross the other set's ribs halfway between crossings, and the two sets of stringers cross in each diamond's middle
+        apart_ = [p / (stringers + 1) for _, p in sets]
+        every = min(apart_)
+        if every < MIN_STRINGER_GAP:
+            raise Refuse(f"With {stringers} stringers per bay, they would be {every:.1f} mm apart along the chord. "
+                         f"Use fewer stringers_per_bay, or a larger rib spacing, to keep them at least {MIN_STRINGER_GAP:g} mm apart.")
+        if stringer_zig and stringer_zw > every:
+            raise Refuse(f"stringer_zigzag_width ({stringer_zw:g} mm) must be no more than the gap between stringers, {every:.1f} mm here.")
+        for (lean, p), step in zip(sets, apart_):
+            reach = [0.0, lean * zs[-1]]
+            for k in range(math.floor((x_min - max(reach)) / p) - 1, math.ceil((x_max - min(reach)) / p) + 1):
+                for j in range(stringers):
+                    c = k * p + (j + 1) * step
+                    if rib(lambda z, c=c, lean=lean: c + lean * z + wave(z), lambda z: None, rib_from, rib_to, stringer_h):
+                        stringer_ids.add(ids_[0])
+        if on_crossings:
+            note.append("stringer_position applies only to stringers along the span, so it was not used.")
+        note.append(f"{len(stringer_ids)} stringers parallel to the ribs, {stringer_h:g} mm high on each skin, {stringers} between neighbouring "
+                    f"ribs of each set, " + " and ".join(dict.fromkeys(f"{q:.1f}" for q in apart_)) + f" mm apart along the chord{zig_note}. "
+                    "Where one meets a rib or another stringer, the skin has a short opening like the one at each rib crossing.")
+    elif stringers:
         crossing = len(sets) == 2 and abs(sets[0][0] - sets[1][0]) > 0.05
         width = min(p for _, p in sets) if crossing else sets[0][1]       # across a diamond at its widest, or between parallel ribs
         gap_ = width / 2 if crossing and not on_crossings else width      # what the stringers divide evenly
@@ -668,11 +710,6 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                          f"Use fewer stringers_per_bay, or a larger rib spacing, to keep them at least {MIN_STRINGER_GAP:g} mm apart.")
         if stringer_zig and stringer_zw > every:
             raise Refuse(f"stringer_zigzag_width ({stringer_zw:g} mm) must be no more than the gap between stringers, {every:.1f} mm here.")
-        zw = stringer_zw if stringer_zig else 0.0
-        half = zw / 0.9                               # mm of height per sweep: the seams' lean of 42 degrees
-
-        def wave(z):                                  # in step on every stringer, so neighbours never close up
-            return zw * (abs((z / half) % 2 - 1) - 0.5) if zw else 0.0
         z_lo, z_hi = zs[rib_from], zs[rib_to - 1]
         offsets = [(j + 1) * every - gap_ / 2 for j in range(stringers)]             # about the middle of each gap
         if crossing and not on_crossings:             # both halves of the diamond, never its middle
@@ -726,7 +763,7 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                 stringer_ids.add(ids_[0])
         note.append(f"{len(stringer_ids)} stringer lengths, {stringer_h:g} mm high on each skin, " + ("in line with the rib crossings, " if crossing and on_crossings else "between the rib crossings, " if crossing else "")
                     + (("centred on each diamond between ribs" if crossing and on_crossings else "centred in each bay") if stringers == 1 else
-                       f"{stringers} {'across each diamond between ribs' if crossing and on_crossings else 'in each bay'}, {every:.1f} mm apart") + f"{f', weaving {zw:g} mm side to side' if zw else ''}. Where one meets a rib, the skin has a short opening like the one at each rib crossing.")
+                       f"{stringers} {'across each diamond between ribs' if crossing and on_crossings else 'in each bay'}, {every:.1f} mm apart") + f"{zig_note}. Where one meets a rib, the skin has a short opening like the one at each rib crossing.")
 
     if split:                                         # carry the walls and floor where the wing splits
         i_from = int(np.searchsorted(zs, zs[split] - 11))

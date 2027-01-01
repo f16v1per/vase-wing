@@ -139,6 +139,7 @@ Add these to the `convert` command. Add `--force` as well to replace the file yo
 | Stringers along the span in each bay, to keep the skin from bowing | `--stringers-per-bay 1 --stringer-height 2` |
 | Stringers that weave like the spar seams | `--stringers-per-bay 1 --stringer-zigzag --stringer-zigzag-width 2` |
 | Stringers in line with the rib crossings, instead of between them | `--stringers-per-bay 1 --stringer-position intersection` |
+| Stringers parallel to the ribs, crossing in the middle of each diamond | `--stringers-per-bay 1 --stringer-direction ribs` |
 | Ribs that drop straight back to the skin after each crossing | `--rib-return-coefficient 1` |
 | One set of ribs, a / pattern instead of an X | `--rib-angle 45` |
 | Open ends, with no closing layers | `--top-layers 0` |

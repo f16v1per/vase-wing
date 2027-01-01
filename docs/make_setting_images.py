@@ -374,6 +374,11 @@ def pictures():
         P[f"stringer_position-{where}"] = (lambda w: lambda: layout(f"stringer_position-{w}", f"stringer_position = {w}",
                                                                     *plan(stringers_per_bay=1, stringer_position=w, stagger_crossings=False)[:2],
                                                                     marks=True))(where)
+    pair("stringer_direction", ("span", "ribs"), lambda n, t, r, z, lw: layout(n, t, r, z, note="green: stringers   orange: ribs   blue: spar seams"),
+         fmt=lambda v: v, stringers_per_bay=1)
+    P["stringer_direction-zigzag"] = lambda: layout("stringer_direction-zigzag", "ribs at 30 degrees, with stringer_zigzag",
+                                                    *plan(stringers_per_bay=1, stringer_direction="ribs", stringer_zigzag=True, rib_angle_1=30, rib_angle_2=-30)[:2],
+                                                    note="green: stringers   orange: ribs   blue: spar seams")
     pair("stringer_zigzag", (False, True), lambda n, t, r, z, lw: layout(n, t, r, z, note="green: stringers   orange: ribs   blue: spar seams"),
          fmt=lambda v: "on" if v else "off", stringers_per_bay=1)
     pair("stringer_zigzag_width", (1, 6), lambda n, t, r, z, lw: layout(n, t, r, z, note="green: stringers   orange: ribs   blue: spar seams"),

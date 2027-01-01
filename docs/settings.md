@@ -23,6 +23,7 @@ The defaults sliced correctly. They have not been tested for strength. See [What
 | [Rib overhang limit](#rib-overhang-limit) | `rib_overhang_limit` | `--rib-overhang-limit` | 45° | More than 0° | 90° (no limit) |
 | [One-sided ribs](#one-sided-ribs) | `one_sided_ribs` | `--one-sided-ribs` | Off | Off | On |
 | [Stringers per bay](#stringers-per-bay) | `stringers_per_bay` | `--stringers-per-bay` | 0 (none) | 0 | 10, and at least 3 mm apart |
+| [Stringer direction](#stringer-direction) | `stringer_direction` | `--stringer-direction` | span | span or ribs | |
 | [Stringer position](#stringer-position) | `stringer_position` | `--stringer-position` | bay | bay or intersection | |
 | [Stringer height](#stringer-height) | `stringer_height` | `--stringer-height` | 2 mm | 0.5 mm | 20 mm |
 | [Stringer zigzag](#stringer-zigzag) | `stringer_zigzag` | `--stringer-zigzag` | Off | Off | On |
@@ -231,9 +232,27 @@ How many stringers go in each bay: the space between two neighbouring rib crossi
 | ![Side view with one stringer per bay](settings/stringers_per_bay-small.png) | ![Side view with three stringers per bay](settings/stringers_per_bay-large.png) |
 | The ribs are staggered, as by default, so each diamond gets its own stringers, one between each pair of its crossings | Three in each bay. The outer ones are shorter, because the diamond narrows toward its ends |
 
+### Stringer direction
+
+Which way the stringers run.
+
+| Plugin | Converter | Default |
+|---|---|---|
+| `stringer_direction` | `--stringer-direction` | span |
+
+- **span**: straight along the span, placed by [stringer position](#stringer-position).
+- **ribs**: parallel to each set of ribs, spaced evenly between neighbouring ribs of that set, and running the full height. With 1 per bay and an X pattern, the two sets of stringers cross in the middle of each diamond, which splits it into four smaller diamonds, and they cross the other set's ribs halfway between crossings. That's where the lightening holes are, so the rib there is only the rib strip. With a single set of ribs, the stringers are shallow ribs in between that never cross. `stringer_position` is not used.
+
+Stringers parallel to the ribs cross more often than stringers along the span, so the skin has more of the short openings that come with each crossing. Without staggering, their crossings share layers, like the rib crossings that once printed as a weak line.
+
+| span | ribs |
+|---|---|
+| ![Side view with stringers along the span](settings/stringer_direction-small.png) | ![Side view with stringers parallel to the ribs](settings/stringer_direction-large.png) |
+| 1 per bay, between the crossings | 1 between neighbouring ribs of each set. The two sets cross in the middle of each diamond |
+
 ### Stringer position
 
-Where stringers sit relative to the rib crossings.
+Where stringers along the span sit relative to the rib crossings. Not used when `stringer_direction` is `ribs`.
 
 | Plugin | Converter | Default |
 |---|---|---|
@@ -262,15 +281,18 @@ How far each stringer reaches in from the skin, in mm. 2 mm matches the default 
 
 ### Stringer zigzag
 
-Stringers weave from side to side, like the [seams of the spar holes](#seam-zigzag), instead of running straight. The zigzag leans 42° from the span, so each layer moves at most 0.9 layer heights sideways. All stringers weave in step, so neighbours never close up. A stringer is kept only where its zigzag stays inside its bay.
+Stringers weave from side to side, like the [seams of the spar holes](#seam-zigzag), instead of running straight. The zigzag leans 42° from the stringer, so each layer moves at most 0.9 layer heights sideways. All stringers weave in step, so neighbours never close up. Stringers along the span are kept only where their zigzag stays inside the bay.
+
+The zigzag never leans further than the [rib overhang limit](#rib-overhang-limit) allows. Stringers parallel to the ribs already lean with them, so only what is left of the limit goes to the zigzag: with 30° ribs and the default 45° limit, about 23°. With 45° ribs there is nothing left, so the zigzag is refused, unless the limit is raised. A lower limit also reduces the zigzag of stringers along the span.
 
 | Plugin | Converter | Default |
 |---|---|---|
 | `stringer_zigzag` | `--stringer-zigzag` | Off |
 
-| Off | On, 2 mm wide |
-|---|---|
-| ![Side view with straight stringers](settings/stringer_zigzag-small.png) | ![Side view with zigzag stringers](settings/stringer_zigzag-large.png) |
+| Off | On, 2 mm wide | On, parallel to 30° ribs |
+|---|---|---|
+| ![Side view with straight stringers](settings/stringer_zigzag-small.png) | ![Side view with zigzag stringers](settings/stringer_zigzag-large.png) | ![Side view with zigzag stringers parallel to 30 degree ribs](settings/stringer_direction-zigzag.png) |
+| | | The zigzag leans at most 23° more than the ribs, so its sections alternate between about 9° and 45° from the span |
 
 ### Stringer zigzag width
 

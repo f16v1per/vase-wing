@@ -175,6 +175,49 @@ def test_stringers(_):
             raise AssertionError(f"{bad} was accepted")
 
 
+def test_stringers_parallel_to_ribs(_):
+    """stringer_direction ribs: stringers lean with each set, halfway between its ribs, so the two sets cross in the middle of
+    each diamond. A zigzag leans no further than rib_overhang_limit leaves after the ribs' own lean, and is refused without room."""
+    m, lh = wing(), 0.2
+    zs = (np.arange(150) + 0.5) * lh
+    S = vc.section(m, zs)
+    base = {**vc.core.DEFAULTS, "rib_spacing_1": 25, "rib_spacing_2": 25, "stagger_crossings": False,
+            "stringers_per_bay": 1, "stringer_direction": "ribs"}
+
+    def plan(**kw):
+        rec = {}
+        _, notes = vc.core.plan(S, zs, 0.42, {**base, **kw}, rec)
+        return rec, notes, {k: v for (kind, k), v in rec["slits"].items() if kind == "stringer"}
+
+    for angle, zig in ((45, False), (30, True)):
+        rec, notes, st = plan(rib_angle_1=angle, rib_angle_2=-angle, stringer_zigzag=zig)
+        lean = math.tan(math.radians(angle))
+        leans = set()
+        for rows in st.values():
+            at = {r[0]: r[1] for r in rows}
+            steps = [abs(at[i] - at[i - 1]) for i in at if i - 1 in at]
+            assert max(steps) <= lh + 1e-6, max(steps)                 # within the default 45 degree limit
+            half = 2.0 / (1 - lean)                   # the zigzag leans what the 45 degree limit leaves: 1 - tan(30)
+            wave = lambda z: 2.0 * (abs((z / half) % 2 - 1) - 0.5) if zig else 0.0
+            # on its line, halfway between neighbouring ribs of its set, plus the zigzag, for one of the two sets
+            off = {sign: max(abs((x - sign * lean * zs[i] - wave(zs[i])) % 25 - 12.5) for i, x in at.items()) for sign in (1, -1)}
+            sign = min(off, key=off.get)
+            assert off[sign] < 1e-6, off
+            leans.add(sign)
+        assert leans == {1, -1}, leans                # both sets
+        assert any("stringers parallel to the ribs" in n for n in notes), notes
+        assert zig == any("leaning at most 23 degrees" in n for n in notes), notes
+        solid, _ = vc.build(m, rec, zs, vc.core.DEFAULTS["slit_width"])
+        assert not vc.check(solid, lh, 0.42, 0.004, rec["loose"])[2]
+    for bad in ({"stringer_zigzag": True}, {"stringer_direction": "chord"}):
+        try:
+            plan(**bad)
+        except vc.core.Refuse as e:
+            assert "stringer" in str(e), e
+        else:
+            raise AssertionError(f"{bad} was accepted")
+
+
 def test_rib_return_coefficient(_):
     """rib_return_coefficient sets the edge of straight holes to coefficient x 90 degrees. 0.5 is the old 45 degrees."""
     m, lh = wing(), 0.2

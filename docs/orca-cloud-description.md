@@ -27,7 +27,8 @@ Under **Plugin Configuration**, at the bottom of the **Others** tab, click **Con
 | `contact_length` | 3 | Height around each crossing, in mm, where the ribs stay full depth |
 | `one_sided_ribs` | false | Each rib grows from one skin and reaches across to touch the other |
 | `stringers_per_bay` | 0 | Stiffeners along the span on both skins, in each bay between rib crossings. 0 is none. Not sliced or printed yet |
-| `stringer_position` | bay | bay: centred between the rib crossings. intersection: in line with them |
+| `stringer_direction` | span | span: straight along the span. ribs: parallel to each set of ribs, crossing in the middle of each diamond |
+| `stringer_position` | bay | Along the span only. bay: centred between the rib crossings. intersection: in line with them |
 | `stringer_height` | 2 | How far each stringer reaches in from the skin, in mm |
 | `stringer_zigzag` | false | Stringers weave from side to side like the spar seams |
 | `stringer_zigzag_width` | 2 | Side-to-side width of that zigzag, in mm |

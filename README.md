@@ -34,7 +34,7 @@ You model an ordinary solid wing. Vase Wing cuts thin slits into it, so the sing
 
 - **Rib layout:** [spacing](docs/settings.md#rib-spacing), [angle](docs/settings.md#rib-angle), [start height](docs/settings.md#rib-start-height), [end height](docs/settings.md#rib-end-height)
 - **Rib shape:** [lightening holes](docs/settings.md#lightening-holes), [strip](docs/settings.md#rib-strip), [hole shape](docs/settings.md#hole-shape), [return coefficient](docs/settings.md#rib-return-coefficient), [contact length](docs/settings.md#contact-length), [overhang limit](docs/settings.md#rib-overhang-limit), [one-sided ribs](docs/settings.md#one-sided-ribs)
-- **Stringers:** [stringers per bay](docs/settings.md#stringers-per-bay), [position](docs/settings.md#stringer-position), [stringer height](docs/settings.md#stringer-height), [zigzag](docs/settings.md#stringer-zigzag), [zigzag width](docs/settings.md#stringer-zigzag-width)
+- **Stringers:** [stringers per bay](docs/settings.md#stringers-per-bay), [direction](docs/settings.md#stringer-direction), [position](docs/settings.md#stringer-position), [stringer height](docs/settings.md#stringer-height), [zigzag](docs/settings.md#stringer-zigzag), [zigzag width](docs/settings.md#stringer-zigzag-width)
 - **Lines:** [slit width](docs/settings.md#slit-width), [line width](docs/settings.md#line-width), [layer height](docs/settings.md#layer-height)
 - **Spar holes:** [seam zigzag](docs/settings.md#seam-zigzag)
 - **Layers:** [stagger crossings](docs/settings.md#stagger-crossings), [top layers](docs/settings.md#top-layers), [bottom layers](docs/settings.md#bottom-layers)
@@ -83,7 +83,8 @@ For the plugin, click **Configure** at the bottom of the **Others** tab. For the
 | Height around each crossing where the ribs stay full depth, in mm | `contact_length` | `--contact-length` | 3 |
 | Each rib grows from one skin and reaches across to the other, instead of two halves meeting in the middle | `one_sided_ribs` | `--one-sided-ribs` | Off |
 | Stringers: stiffeners along the span on both skins, in each bay between neighbouring rib crossings. 0 is none | `stringers_per_bay` | `--stringers-per-bay` | 0 |
-| Stringers centred between the rib crossings (`bay`), or in line with them (`intersection`) | `stringer_position` | `--stringer-position` | bay |
+| Stringers straight along the span (`span`), or parallel to each set of ribs (`ribs`), where the two sets cross in the middle of each diamond | `stringer_direction` | `--stringer-direction` | span |
+| Stringers along the span centred between the rib crossings (`bay`), or in line with them (`intersection`) | `stringer_position` | `--stringer-position` | bay |
 | How far each stringer reaches in from the skin, in mm | `stringer_height` | `--stringer-height` | 2 |
 | Stringers weave from side to side like the spar seams, by this width in mm | `stringer_zigzag`, `stringer_zigzag_width` | `--stringer-zigzag`, `--stringer-zigzag-width` | Off, 2 |
 | Gap between the two lines of a rib, in mm. Smaller puts them closer together | `slit_width` | `--slit` | 0.02 in the plugin, 0.11 in the converter. **Recommended: 0.02**, which has worked well for the author |
@@ -136,7 +137,7 @@ It is not made for fuselages. A wing that splits into pieces near its end, such 
 
 **Version 0.5.0, rib opening shapes, contact length, one-sided ribs, rib overhang limit, seam zigzag up to half the hole width (it was limited to 3 mm), and the two seams of a spar hole weave out of step:** checked with the automatic tests and the converter on one generated wing and one real wing. The ribs with default settings are the same as 0.4.8. The seams differ: the upper seam of each spar hole now runs a quarter wave behind the lower one, and seams in holes wider than 12 mm weave further. It has not been sliced or printed.
 
-**Version 0.5.1, stringers and the rib return coefficient:** checked with the automatic tests and the converter on one generated wing. With the new settings at their defaults, stringers off and a coefficient of 0.5, the output is the same as 0.5.0. It has not been sliced or printed.
+**Version 0.5.1, stringers, stringers parallel to the ribs, and the rib return coefficient:** checked with the automatic tests and the converter on one generated wing. With the new settings at their defaults, stringers off and a coefficient of 0.5, the output is the same as 0.5.0. It has not been sliced or printed.
 
 Development was on Windows. The automatic tests also run on Linux. Strength has not been tested.
 
