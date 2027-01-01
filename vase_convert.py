@@ -346,6 +346,10 @@ def advice(text):
         return "Use --rib-angle values from -60 to 60."
     if "rib_spacing" in t:
         return "Use --rib-spacing values of 5 or more."
+    if "contact_length" in t:
+        return "Use a --contact-length from 0 to 50."
+    if "rib_overhang_limit" in t:
+        return "Use a --rib-overhang-limit above 0 and up to 90, where 90 means no limit."
     if "other end" in t:
         return "Convert again with --up pointing the opposite way."
     if "cannot be drawn as one line" in t:
@@ -405,7 +409,9 @@ def convert(a):
     cfg = {**core.DEFAULTS, "rib_spacing_1": sp[0], "rib_spacing_2": sp[1], "rib_angle_1": ang[0], "rib_angle_2": ang[1],
            "rib_start_z": a.rib_start_z, "rib_end_z": a.rib_end_z,
            "slit_width": a.slit, "rib_strip": a.rib_strip, "lightening_holes": not a.solid_ribs, "bridge_islands": not a.no_tie,
-           "top_layers": a.top_layers, "bottom_layers": a.bottom_layers, "seam_zigzag": a.seam_zigzag, "stagger_crossings": not a.no_stagger}
+           "top_layers": a.top_layers, "bottom_layers": a.bottom_layers, "seam_zigzag": a.seam_zigzag, "stagger_crossings": not a.no_stagger,
+           "hole_shape": a.hole_shape, "contact_length": a.contact_length, "one_sided_ribs": a.one_sided_ribs,
+           "rib_overhang_limit": a.rib_overhang_limit}
     n = int(round(m.extents[2] / a.layer_height))
     zs = (np.arange(n) + 0.5) * a.layer_height
     zs = zs[zs < m.extents[2]]
@@ -478,7 +484,11 @@ def main():
     q.add_argument("--rib-end-z", type=float, default=0.0, metavar="MM", help="height above the bed where the ribs stop; 0 is the top")
     q.add_argument("--rib-strip", type=float, default=2.0, metavar="MM", help="rib kept along the skin beside the lightening holes")
     q.add_argument("--solid-ribs", action="store_true", help="no lightening holes")
-    q.add_argument("--seam-zigzag", type=float, default=0.25, metavar="PART", help="tube seams sweep side to side by this part of the hole width; 0 keeps them straight")
+    q.add_argument("--hole-shape", choices=["straight", "arc", "parabola"], default="straight", help="edge of the lightening holes; the upper side never leans past --rib-overhang-limit")
+    q.add_argument("--rib-overhang-limit", type=float, default=45.0, metavar="DEG", help="degrees from vertical that a rib may lean out as it grows; 90 means no limit")
+    q.add_argument("--contact-length", type=float, default=3.0, metavar="MM", help="height around each crossing where the ribs stay full depth")
+    q.add_argument("--one-sided-ribs", action="store_true", help="each rib grows from one skin and reaches across to the other")
+    q.add_argument("--seam-zigzag", type=float, default=0.25, metavar="PART", help="tube seams sweep side to side by this part of the hole width, up to 0.5; 0 keeps them straight")
     q.add_argument("--top-layers", type=int, default=3, metavar="N", help="close upward-facing ends with N layers; 0 leaves them open")
     q.add_argument("--no-stagger", action="store_true", help="keep equal rib spacings exactly, so all ribs cross on the same layers")
     q.add_argument("--no-tie", action="store_true", help="refuse a wing that splits into pieces instead of tying it together")

@@ -6,7 +6,7 @@
 # name = "Vase Wing"
 # description = "Turns a solid wing panel, standing on end, into one that prints in spiral vase mode with ribs and spar tubes."
 # author = "f16v1per"
-# version = "0.4.8"
+# version = "0.4.9"
 # type = "slicing-pipeline"
 # ///
 """Vase Wing: print an ordinary solid wing panel in spiral vase mode.
@@ -32,12 +32,16 @@ DEFAULTS = {
     "rib_angle_2": -45.0,     # degrees from vertical, second set of ribs
     "rib_spacing_1": 35.0,    # mm between ribs of the first set, measured along the chord. The gap square to the ribs is this times cos(angle). 0 turns the set off
     "rib_spacing_2": 35.0,    # mm between ribs of the second set. stagger_crossings widens it by up to 15% if both sets are equal
-    "rib_start_z": 0.0,       # mm above the bed where the ribs begin. They grow out of the skin at 45 degrees from there. 0 = from the bed
+    "rib_start_z": 0.0,       # mm above the bed where the ribs begin. They grow out of the skin at rib_overhang_limit from there. 0 = from the bed
     "rib_end_z": 0.0,         # mm above the bed where the ribs stop. 0 = to the top
     "lightening_holes": True, # leave ribs open between crossings
     "slit_width": 0.02,       # mm. The two lines of a rib sit this far apart
     "rib_strip": 2.0,         # mm of rib kept along the skin beside the lightening holes
-    "seam_zigzag": 0.25,      # tube seams sweep side to side by this part of the hole width. 0 keeps them straight
+    "hole_shape": "straight", # edge of each lightening hole: straight (45 degrees), arc or parabola. The upper side never leans past rib_overhang_limit
+    "contact_length": 3.0,    # mm along the span, around each crossing, where the ribs stay full depth
+    "one_sided_ribs": False,  # each rib grows from one skin and reaches across to the other, instead of two halves meeting in the middle
+    "rib_overhang_limit": 45.0, # degrees from vertical that a rib may lean out as it grows: the upper edge of each opening, and ribs growing out of the skin. Above 0, up to 90 = no limit
+    "seam_zigzag": 0.25,      # tube seams sweep side to side by this part of the hole width, up to 0.5. 0 keeps them straight
     "stagger_crossings": True, # keep rib crossings off a shared layer, which prints as a weak line around the wing
     "top_layers": 3,          # layers that close upward-facing ends, 0 = open. The same single line snakes from skin to skin
     "bottom_layers": 3,       # solid bottom layers. In OrcaSlicer the slicer's own setting is used. The last one is filled so that every layer above starts at the wing's edge, clear of the ribs. 0 = leave it
@@ -47,7 +51,7 @@ MIN_THICK = 3.0
 MAX_BRIDGE = 10.0         # mm a tie or wall may span over air
 SHORT_BRIDGE = 6.0        # mm a rib between the skin and a hole may span over air
 MAX_STAGGER = 0.15        # most that the second rib spacing is widened, as a part of it
-MAX_SWEEP = 3.0           # mm, widest zigzag of a seam
+MAX_ZIGZAG = 0.5          # widest zigzag of a seam, as a part of the hole width: it then swings a quarter of the width each way
 MAX_ANGLE = 60.0          # steeper ribs would overhang too far from one layer to the next
 
 
@@ -223,7 +227,21 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
         raise Refuse(f"No layer lies between rib_start_z ({start:g} mm) and rib_end_z ({end:g} mm).")
     if sets and (rib_from > 0 or rib_to < n):
         note.append(f"Ribs only from {zs[rib_from]:.1f} mm to {zs[rib_to - 1]:.1f} mm. Spar holes and pockets are still joined to the skin outside that range.")
-    gap = lw * 1.55                                  # solid left between slits: room for two overlapping lines
+    shape, contact = str(cfg["hole_shape"]).strip().lower(), float(cfg["contact_length"])
+    if shape not in ("straight", "arc", "parabola"):
+        raise Refuse("hole_shape must be straight, arc or parabola.")
+    if not 0 <= contact <= 50:
+        raise Refuse("contact_length must be 0 to 50 mm.")
+    one_sided = bool(cfg["one_sided_ribs"])
+    overhang = float(cfg["rib_overhang_limit"])
+    if not 0 < overhang <= 90:
+        raise Refuse("rib_overhang_limit must be more than 0 and at most 90 degrees from vertical. 90 means no limit.")
+    # mm a rib may grow per mm of height. 45 degrees gives exactly 1. 90 lets it reach any depth at once: a large number
+    # rather than infinity, which would turn the height left before a hole, 0 at the hole itself, into nan
+    rib_rate = 1e6 if overhang >= 90 else round(math.tan(math.radians(overhang)), 12)
+    if float(cfg["seam_zigzag"]) > MAX_ZIGZAG:
+        note.append(f"seam_zigzag {float(cfg['seam_zigzag']):g} is more than the largest, {MAX_ZIGZAG:g}, so {MAX_ZIGZAG:g} was used.")
+    gap = lw * 1.55                                 # solid left between slits: room for two overlapping lines
     hs = slit / 2
     S = [unary_union(parts(s, 0.05)) for s in S]
     thin, slot = [grooves(s) for s in S], [slots(s, gap) for s in S]
@@ -351,7 +369,7 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                 free.discard(best[1])
                 nxt.append(t)
         for k in free:
-            t = {"at": {i: k}, "x": {}}
+            t = {"at": {i: k}, "x": {}, "xw": {}}
             tracks.append(t)
             nxt.append(t)
         live = nxt
@@ -365,15 +383,17 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
             t["x"][i] = x
         # weave the seam: its lines then lie across the gap in the layers below, so it cannot unzip
         width = float(np.median([comps[i][k].bounds[2] - comps[i][k].bounds[0] for i, k in t["at"].items()]))
-        sweep = min(max(0.0, float(cfg["seam_zigzag"])) * width, MAX_SWEEP)
+        sweep = min(max(0.0, float(cfg["seam_zigzag"])), MAX_ZIGZAG) * width
         if sweep >= 0.6 and len(t["at"]) > 15:        # a smaller sweep would not cross the gap
-            half, at = sweep / 0.9, None              # mm of height per sweep, leaning 42 degrees
-            for i in sorted(t["at"], reverse=True):
+            half, at, aw = sweep / 0.9, None, None    # mm of height per sweep, leaning 42 degrees
+            for i in sorted(t["at"], reverse=True):   # the upper seam runs a quarter wave behind, like cos beside sin
                 x0, _, x1, _ = comps[i][t["at"][i]].bounds
-                m = min(1.0, (x1 - x0) / 5)
-                want = t["x"][i] + sweep * (abs((zs[i] / half) % 2 - 1) - 0.5)
+                m, c = min(1.0, (x1 - x0) / 5), t["x"][i]
+                want, ww = (c + sweep * (abs((zs[i] / half + q) % 2 - 1) - 0.5) for q in (0, 0.5))
                 at = want if at is None else at + float(np.clip(want - at, -dz[i], dz[i]))
+                aw = ww if aw is None else aw + float(np.clip(ww - aw, -dz[i], dz[i]))
                 t["x"][i] = at = min(max(at, x0 + m), x1 - m)
+                t["xw"][i] = aw = min(max(aw, x0 + m), x1 - m)
     keep = []
     for t in tracks:                                  # slots that start just inside an edge open sideways
         ids = sorted(t["at"])
@@ -426,6 +446,10 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                 continue
             if k not in joined[i]:
                 add_low(i, x, col[0][0] + 0.03, name, k)
+            x = t["xw"].get(i, x)                     # the upper seam may weave out of step with the lower one
+            col = column(comps[i][k], x)
+            if not col:
+                continue
             ins = [column(room[i], q) for q in (x - hs, x + hs)]          # clearance square to the skin, which may slope
             up = min(q[-1][1] for q in ins) if all(ins) else -1e9
             up = min(up, zs[i] - zs[i0] + col[-1][1]) if i0 > 0 else up
@@ -493,6 +517,26 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
 
     ids_ = [0]
 
+    def hole_cut(at, s):
+        """Depth cut from a rib. at: (height to the nearest crossing, half the height between crossings), or None.
+        s: depth that can be cut here before only the strip is left. Curves reach it halfway between crossings."""
+        if at is None:
+            return 0.0
+        u, w = at[0] - contact / 2, at[1] - contact / 2   # measured from the edge of the full-depth zone
+        if u <= 0 or w <= 0:
+            return 0.0
+        if shape == "straight":
+            return u                                  # 45 degrees, which the strip then flattens into a trapezoid
+        if s <= 0:
+            return 0.0
+        v = max(0.0, w - u)                           # height from the midpoint between crossings
+        if shape == "parabola":
+            return s * (1 - (v / w) ** 2)
+        if s >= w:                                    # a half circle is the deepest arc there is
+            return math.sqrt(w * w - v * v)
+        r = (w * w + s * s) / (2 * s)                 # the circle through both ends of the opening and its deepest point
+        return math.sqrt(r * r - v * v) - (r - s)
+
     def rib(xf, opened, i_from=0, i_to=n):
         ids_[0] += 1
         rows = {}                                     # layer: x, both skins, both full lengths, and which ends rest on a hole
@@ -503,11 +547,14 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                 if c and c[-1][1] - c[0][0] >= MIN_THICK and min(q[1] - q[0] for q in c) > gap:
                     y0, y1 = c[0][0], c[-1][1]
                     mid = (y0 + y1) / 2
-                    top, bot = min(mid - gap / 2, c[0][1] - gap), max(mid + gap / 2, c[-1][0] + gap)
-                    free = top, bot
+                    # one-sided: the lower half runs on to the far skin, or to the first hole in its way
+                    top = c[0][1] - gap if one_sided else min(mid - gap / 2, c[0][1] - gap)
+                    free_top = top
                     for a in column(near[i], x):
                         if a[1] > y0:
                             top = min(top, a[0])
+                    bot = max(top + gap if one_sided else mid + gap / 2, c[-1][0] + gap)
+                    free = free_top, bot
                     for a in column(near_up[i], x):
                         if a[0] < y1:
                             bot = max(bot, a[1])
@@ -518,12 +565,20 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                         if a[0] < y1:
                             bot = max(bot, a[1])
                     nl, nu = max(0.0, top - y0), max(0.0, y1 - bot)
+                    if one_sided and len(c) == 1 and top >= free_top - 0.01:
+                        nu = 0.0                      # it reached the far skin: no upper half
                     for p in starts[i]:               # a layer that starts on a rib rides along it and skips a part of the wing
                         if abs(p.x - x) < 1.5 * lw:
                             nl, nu = (0.0, nu) if p.y < mid else (nl, 0.0)
                     rows[i] = x, (y0, y1), (nl, nu), on
+        at = {i: opened(zs[i]) for i in rows}
         for e in (0, 1):
-            ahead, reach = {}, None                   # height left until the rib meets a hole, so that it has grown to full length there
+            cut = {i: hole_cut(at[i], rows[i][2][e] - stub) for i in rows}
+            if shape != "straight" or rib_rate < 1:   # the upper edge of an opening is an overhang: keep it to rib_overhang_limit
+                for i in range(i_to - 2, i_from - 1, -1):
+                    if i in cut and i + 1 in cut:
+                        cut[i] = min(cut[i], cut[i + 1] + dz[i + 1] * rib_rate)
+            ahead, reach = {}, None                  # height left until the rib meets a hole, so that it has grown to full length there
             for i in range(i_to - 1, i_from - 1, -1):
                 if i in rows and rows[i][3][e]:
                     reach = zs[i]
@@ -533,11 +588,11 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                 d = 0.0
                 if i in rows:
                     x, skin, full, on = rows[i]
-                    d = min(full[e], max(stub, full[e] - min(opened(zs[i]), ahead[i])))
+                    d = min(full[e], max(stub, full[e] - min(cut[i], ahead[i] * rib_rate)))
                     # a short rib that ends on a hole is held at both ends, so it may start at once.
-                    # Any other grows at 45 degrees, and so does every rib where rib_start_z begins them
-                    if (i > i_from or i_from > 0) and not (on[e] and d <= SHORT_BRIDGE and (i_from == 0 or zs[i] - zs[i_from] >= d)):
-                        d = min(d, last + dz[i])
+                    # Any other grows no faster than rib_overhang_limit, and so does every rib where rib_start_z begins them
+                    if (i > i_from or i_from > 0) and not (on[e] and d <= SHORT_BRIDGE and (i_from == 0 or zs[i] - zs[i_from] >= d / rib_rate)):
+                        d = min(d, last + dz[i] * rib_rate)
                     if d > 0.25:
                         ribs[i].append((ids_[0] if e == 0 else -ids_[0], x, skin[e], d))
                 last = d
@@ -551,11 +606,12 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
         def make(c):
             line = lambda z: c + lean * z
 
-            def opened(z):                            # distance up or down to the nearest crossing
+            def opened(z):                            # height to the nearest crossing, and half the height between crossings
                 if not other or not cfg["lightening_holes"]:
-                    return 0.0
+                    return None
                 d = (line(z) - other[0] * z + other[1] / 2) % other[1] - other[1] / 2
-                return max(0.0, abs(d / (lean - other[0])) - 1.5)
+                rel = abs(lean - other[0])
+                return abs(d) / rel, other[1] / 2 / rel
             rib(line, opened, rib_from, rib_to)
 
         reach = [0.0, lean * span]
@@ -565,7 +621,7 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
         i_from = int(np.searchsorted(zs, zs[split] - 11))
         for g0, g1 in gaps:
             for x in [g0 - lw / 2, g1 + lw / 2] + list(np.arange(g0 + 6, g1 - 4, 6)):
-                rib(lambda z: x, lambda z: 0.0, i_from, split)
+                rib(lambda z: x, lambda z: None, i_from, split)
 
     # close the top: many slits side by side, so the line itself fills the last layers under each upward face.
     # The first layer runs straight from skin to skin, the shortest bridge. The rest turn 90 degrees each time.
@@ -841,7 +897,7 @@ if orca is not None:
                 cfg = dict(DEFAULTS)
             if not _on(cfg["enabled"]):
                 return orca.ExecutionResult.success("Vase Wing: disabled")
-            for k in ("bridge_islands", "lightening_holes", "stagger_crossings"):
+            for k in ("bridge_islands", "lightening_holes", "stagger_crossings", "one_sided_ribs"):
                 cfg[k] = _on(cfg[k])
             try:
                 if not _on(ctx.config_value("spiral_mode")):

@@ -83,6 +83,69 @@ def test_rib_height_range(_):
             raise AssertionError(f"{bad} was accepted")
 
 
+def test_rib_shape_options(_):
+    """hole_shape, contact_length and one_sided_ribs change the ribs as described, and every layer stays one line."""
+    m, lh = wing(), 0.2
+    zs = (np.arange(150) + 0.5) * lh
+    S = vc.section(m, zs)
+
+    def plan(**kw):
+        rec = {}
+        _, notes = vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "rib_spacing_1": 25, "rib_spacing_2": 25, **kw}, rec)
+        ribs = {k: v for (kind, k), v in rec["slits"].items() if kind == "rib"}
+        return rec, notes, ribs, sum(b - a - 1 for v in ribs.values() for _, _, a, b in v)
+
+    _, _, ribs, straight = plan()
+    _, _, _, arc = plan(hole_shape="arc")
+    _, _, _, parabola = plan(hole_shape="parabola")
+    _, _, _, long = plan(contact_length=8)
+    assert arc < parabola < straight < long, (arc, parabola, straight, long)
+    _, _, _, arc60 = plan(hole_shape="arc", rib_overhang_limit=60)
+    _, _, _, gentle = plan(rib_overhang_limit=30)
+    assert arc60 < arc and gentle > straight, (arc60, arc, gentle, straight)
+    rec, _, ribs1, _ = plan(one_sided_ribs=True, hole_shape="arc")
+    # the half from the lower skin reaches past the middle, and there are far fewer halves from the upper skin
+    thick = max(b - a for g in S[70:80] for (a, b) in vc.core.column(vc.core.fill(g), 60))
+    assert max(b - a - 1 for k, v in ribs1.items() if k > 0 for *_, a, b in v) > 0.6 * thick
+    assert sum(len(v) for k, v in ribs1.items() if k < 0) < 0.2 * sum(len(v) for k, v in ribs.items() if k < 0)
+    solid, _ = vc.build(m, rec, zs, vc.core.DEFAULTS["slit_width"])
+    assert not vc.check(solid, lh, 0.42, 0.004, rec["loose"])[2]
+    for bad in ({"hole_shape": "round"}, {"contact_length": -1}, {"rib_overhang_limit": 95}, {"rib_overhang_limit": 0}):
+        try:
+            plan(**bad)
+        except vc.core.Refuse:
+            pass
+        else:
+            raise AssertionError(f"{bad} was accepted")
+
+
+def test_rib_overhang_limit_sets_growth(_):
+    """Ribs grow by layer height x tan(rib_overhang_limit) per layer. The holes start above the bed, so their seams grow out
+    of the skin first: that code once overwrote the rate, and the ribs grew far too slowly to meet at the crossings."""
+    zs = (np.arange(150) + 0.5) * 0.2
+    solid = vc.section(wing(), [15.0])[0]
+    S = [vc.core.fill(solid)] * 40 + [solid] * 110
+    for limit in (30, 45, 60):
+        rec, rate, steps = {}, 0.2 * np.tan(np.radians(limit)), []
+        vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "rib_overhang_limit": limit}, rec)
+        for (kind, _), rows in rec["slits"].items():
+            if kind == "rib":
+                d = {i: b - a for i, _, a, b in rows}
+                steps += [d[i] - d[i - 1] for i in d if i - 1 in d and d[i] - d[i - 1] > 0.01]
+        assert sum(abs(s - rate) < 0.011 for s in steps) >= 50, (limit, sorted(steps)[-20:])
+
+
+def test_seam_zigzag_is_capped(_):
+    """seam_zigzag above 0.5 is used as 0.5, with a note."""
+    zs = (np.arange(150) + 0.5) * 0.2
+    S = vc.section(wing(), zs)
+    a, notes = vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "seam_zigzag": 0.99})
+    b, _ = vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "seam_zigzag": 0.5})
+    c, _ = vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "seam_zigzag": 0.25})
+    assert any("0.5 was used" in n for n in notes) and all(p.equals(q) for p, q in zip(a, b))
+    assert not all(p.equals(q) for p, q in zip(b, c))
+
+
 def test_stagger_is_capped(_):
     """The second rib spacing is widened by 15% at most, and not at all when staggering is off."""
     zs = (np.arange(150) + 0.5) * 0.2

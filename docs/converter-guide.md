@@ -120,7 +120,7 @@ Print the full panel with the settings that worked. Afterwards, cut off any stri
 
 ## Changing the ribs
 
-Add these to the `convert` command. Add `--force` as well to replace the file you made before.
+Add these to the `convert` command. Add `--force` as well to replace the file you made before. The [configuration guide](settings.md) has a picture of every option, with its minimum and maximum.
 
 | To get | Add |
 |---|---|
@@ -131,6 +131,12 @@ Add these to the `convert` command. Add `--force` as well to replace the file yo
 | More rib along the skin | `--rib-strip 4` |
 | Ribs only between two heights in the print, in mm | `--rib-start-z 20 --rib-end-z 150` |
 | Ribs without openings | `--solid-ribs` |
+| Rounded openings in the ribs | `--hole-shape arc` or `--hole-shape parabola` |
+| Openings closer to round on both sides, with steeper overhangs | `--hole-shape arc --rib-overhang-limit 60` |
+| No overhang limit on the ribs, for printers that bridge well | `--rib-overhang-limit 90` |
+| Ribs that stay full depth further either side of each crossing | `--contact-length 8` |
+| Ribs that reach from one skin to the other, instead of two halves meeting in the middle | `--one-sided-ribs` |
+| One set of ribs, a / pattern instead of an X | `--rib-angle 45` |
 | Open ends, with no closing layers | `--top-layers 0` |
 
 These values show how the options work. They are not recommended sizes. To see every option, run `uv run vase_convert.py convert --help`, or read the table in [AGENTS.md](../AGENTS.md).
