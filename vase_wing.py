@@ -725,7 +725,8 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
             if i1 - i0 > 1 and rib(lambda z, x=x: x + wave(z), lambda z: None, i0, i1, stringer_h):
                 stringer_ids.add(ids_[0])
         note.append(f"{len(stringer_ids)} stringer lengths, {stringer_h:g} mm high on each skin, " + ("in line with the rib crossings, " if crossing and on_crossings else "between the rib crossings, " if crossing else "")
-                    + (f"centred in each bay" if stringers == 1 else f"{stringers} in each bay, {every:.1f} mm apart") + f"{f', weaving {zw:g} mm side to side' if zw else ''}. Where one meets a rib, the skin has a short opening like the one at each rib crossing.")
+                    + (("centred on each diamond between ribs" if crossing and on_crossings else "centred in each bay") if stringers == 1 else
+                       f"{stringers} {'across each diamond between ribs' if crossing and on_crossings else 'in each bay'}, {every:.1f} mm apart") + f"{f', weaving {zw:g} mm side to side' if zw else ''}. Where one meets a rib, the skin has a short opening like the one at each rib crossing.")
 
     if split:                                         # carry the walls and floor where the wing splits
         i_from = int(np.searchsorted(zs, zs[split] - 11))
