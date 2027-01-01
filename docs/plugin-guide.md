@@ -80,19 +80,23 @@ In the **Others** tab, under **Plugin Configuration**, click **Configure** (4 in
 | Setting | Default | What it does |
 |---|---|---|
 | `enabled` | true | Turns the plugin off without removing it |
-| `rib_spacing_1`, `rib_spacing_2` | 35, 35 | Distance between the ribs of each set along the chord, in mm. Larger is lighter. 0 turns a set off. The gap between the ribs themselves is smaller: see [Rib spacing](#rib-spacing) |
+| `rib_spacing_1`, `rib_spacing_2` | 35, 35 | Distance between the ribs of each set along the chord, in mm. Larger is lighter. 0 turns a set off: one set alone makes a / pattern instead of an X, with solid ribs. The gap between the ribs themselves is smaller: see [Rib spacing](#rib-spacing) |
 | `rib_angle_1`, `rib_angle_2` | 45, -45 | Lean of each set from vertical, up to 60° either way |
 | `rib_start_z`, `rib_end_z` | 0, 0 | Heights above the bed, in mm, where the ribs begin and stop. 0 and 0 run them the full height. See [Ribs in only part of the wing](#ribs-in-only-part-of-the-wing) |
 | `lightening_holes` | true | Opens the ribs between crossings, which saves weight |
 | `rib_strip` | 2 | Rib kept along the skin beside those openings, in mm |
+| `hole_shape` | straight | Shape of each opening: `straight` (45° edges), `arc` or `parabola`. A curve runs from the full-depth zone at each crossing down to the strip halfway between them. Where its upper side would be steeper than `rib_overhang_limit`, it becomes a straight line |
+| `rib_overhang_limit` | 45 | How far a rib may lean out as it grows, in degrees from vertical. 90 means no limit, so curves keep their full shape on both sides and ribs may start at full depth. It sets the upper side of each opening, and how fast ribs grow out of the skin. Above 45 has not been printed |
+| `contact_length` | 3 | Height around each crossing, in mm, where the ribs stay full depth. Larger is stiffer and heavier |
+| `one_sided_ribs` | false | Each rib grows from one skin, the one the spar holes sit nearest, and reaches across to touch the other. Past a hole in its way, the far skin gets its own half |
 | `slit_width` | 0.02 | Distance between the two lines of a rib, in mm. Smaller puts them closer together |
-| `seam_zigzag` | 0.25 | How far the seam that joins a spar hole to the skin weaves from side to side, as a part of the hole's width. 0 keeps it straight |
+| `seam_zigzag` | 0.25 | How far the seam that joins a spar hole to the skin weaves from side to side, as a part of the hole's width, up to 0.5. The seams to the lower and upper skin weave a quarter wave apart. 0 keeps it straight |
 | `stagger_crossings` | true | Widens the second spacing by up to 15% when both are equal, so the ribs do not all cross on one layer. See [Rib spacing](#rib-spacing) |
 | `top_layers` | 3 | Layers that close upward-facing ends. 0 leaves them open |
 | `bottom_layers` | 3 | Uses the slicer's own number of bottom layers. 0 turns off the fix that keeps layer starts away from the ribs |
 | `bridge_islands` | true | Ties separate pieces together with a strip that you cut off after printing |
 
-The defaults are starting points that sliced correctly. They are not tested for strength.
+The defaults are starting points that sliced correctly. They are not tested for strength. The [configuration guide](settings.md) has a picture of each setting, with its minimum and maximum.
 
 ### Rib spacing
 

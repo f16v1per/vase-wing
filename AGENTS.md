@@ -28,11 +28,15 @@ A 225 mm panel takes roughly 25 to 45 seconds to convert. `inspect` takes a few 
 | Option | Default | Meaning |
 |---|---|---|
 | `--rib-spacing MM [MM]` | 35 | Distance between ribs along the chord. The gap square to the ribs is this times cos(angle): 24.7 mm at 35 and 45 degrees. Larger is lighter |
-| `--rib-angle DEG [DEG]` | 45 -45 | Angle from the span, up to 60. One value makes one set of ribs |
-| `--rib-start-z MM`, `--rib-end-z MM` | 0, 0 | Print heights where the ribs begin and stop. 0 and 0 run them the full height. Ribs that begin above the bed grow out of the skin at 45 degrees. Tube joins and the closed top are not affected |
+| `--rib-angle DEG [DEG]` | 45 -45 | Angle from the span, up to 60. One value makes one set of ribs, a / pattern instead of an X. One set has no crossings, so its ribs are solid |
+| `--rib-start-z MM`, `--rib-end-z MM` | 0, 0 | Print heights where the ribs begin and stop. 0 and 0 run them the full height. Ribs that begin above the bed grow out of the skin at `--rib-overhang-limit`, 45 degrees by default. Tube joins and the closed top are not affected |
 | `--rib-strip MM` | 2 | Rib kept along the skin beside the lightening holes |
 | `--solid-ribs` | off | No lightening holes |
-| `--seam-zigzag PART` | 0.25 | Tube seams weave side to side by this part of the hole width, so they cannot unzip. 0 keeps them straight |
+| `--hole-shape SHAPE` | straight | Edge of the lightening holes: `straight` (45 degrees), `arc` or `parabola`. A curve runs from the full-depth zone at each crossing down to the strip halfway between them. Where its upper side would be steeper than `--rib-overhang-limit`, it becomes a straight line |
+| `--rib-overhang-limit DEG` | 45 | Degrees from vertical that a rib may lean out as it grows: the upper side of each hole, and ribs growing out of the skin. Up to 90, which means no limit. Above 45 has not been printed |
+| `--contact-length MM` | 3 | Height around each crossing where the ribs stay full depth. Larger is stiffer and heavier |
+| `--one-sided-ribs` | off | Each rib grows from one skin, the one the spar holes sit nearest, and reaches across to touch the other. Past a hole in its way, the far skin gets its own half |
+| `--seam-zigzag PART` | 0.25 | Tube seams weave side to side by this part of the hole width, so they cannot unzip. Up to 0.5. The two seams of a hole weave a quarter wave apart. 0 keeps them straight |
 | `--top-layers N` | 3 | 0 leaves the ends open. Close upward-facing ends with N layers of the same single line: the first runs skin to skin, then +45 and -45 degrees in turn. Holes stay open. 3 and 4 have been sliced, not printed. Use the slicer's layer height |
 | `--bottom-layers N` | 3 | Solid bottom layers the slicer will print. The last one is filled by the line itself, with a small loose patch at the wing's edge, so the slicer starts every later layer at that edge. Without it a start can ride along a rib and hop half way round the loop, which prints as a one-layer gap. The 3MF stores N. If the file is imported as geometry, or is an STL, set N in the slicer by hand. 0 turns this off |
 | `--no-stagger` | off | Keep equal rib spacings exactly. By default, if both are equal, the second is widened by up to 15% so the ribs do not all cross on one layer, which printed as a weak line |
@@ -74,5 +78,6 @@ Spiral vase on, the same number of bottom layers as `--bottom-layers` (3), no su
 
 - `vase_wing.py` is both the OrcaSlicer plugin and the planner that `vase_convert.py` imports. It must stay one file that OrcaSlicer can install, using only `numpy` and `shapely`.
 - Raise the version in its header with every change to its behaviour.
+- After a change that alters the ribs, seams or layers, run `uv run docs/make_setting_images.py` to redraw the pictures in `docs/settings.md`, and check that their captions still match. It takes about 20 minutes.
 - Run `uv run tests/test_vase_wing.py`. It covers the geometry, not the slicers, so also slice a real wing in Bambu Studio and OrcaSlicer, and look for travel moves above the bottom layers.
 - Say plainly what has been sliced, printed, or neither. Do not commit wings that belong to someone else.

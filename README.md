@@ -24,6 +24,21 @@ You model an ordinary solid wing. Vase Wing cuts thin slits into it, so the sing
 
 **Using Bambu Studio?** It has no plugins, so use the converter. Do not use both on the same wing.
 
+## Configuration
+
+**[Configuration guide](docs/settings.md)**: every setting, with a picture of a small and a large value, a short description, and its default, minimum, and maximum.
+
+| Small: ribs every 20 mm | Large: ribs every 60 mm |
+|---|---|
+| <img src="docs/settings/rib_spacing-small.png" alt="Side view of a wing with ribs every 20 mm"> | <img src="docs/settings/rib_spacing-large.png" alt="Side view of a wing with ribs every 60 mm"> |
+
+- **Rib layout:** [spacing](docs/settings.md#rib-spacing), [angle](docs/settings.md#rib-angle), [start height](docs/settings.md#rib-start-height), [end height](docs/settings.md#rib-end-height)
+- **Rib shape:** [lightening holes](docs/settings.md#lightening-holes), [strip](docs/settings.md#rib-strip), [hole shape](docs/settings.md#hole-shape), [contact length](docs/settings.md#contact-length), [overhang limit](docs/settings.md#rib-overhang-limit), [one-sided ribs](docs/settings.md#one-sided-ribs)
+- **Lines:** [slit width](docs/settings.md#slit-width), [line width](docs/settings.md#line-width), [layer height](docs/settings.md#layer-height)
+- **Spar holes:** [seam zigzag](docs/settings.md#seam-zigzag)
+- **Layers:** [stagger crossings](docs/settings.md#stagger-crossings), [top layers](docs/settings.md#top-layers), [bottom layers](docs/settings.md#bottom-layers)
+- **Wings that split:** [tie separate pieces](docs/settings.md#tie-separate-pieces)
+
 ## Quick start
 
 **Plugin:**
@@ -52,17 +67,21 @@ Set `--line-width` to your slicer's outer wall width. Open the result **as a pro
 
 ## Settings
 
-For the plugin, click **Configure** at the bottom of the **Others** tab. For the converter, add them to the command.
+For the plugin, click **Configure** at the bottom of the **Others** tab. For the converter, add them to the command. The [configuration guide](docs/settings.md) has a picture of each setting, with its minimum and maximum.
 
 | What it changes | Plugin | Converter | Default |
 |---|---|---|---|
 | Distance between ribs along the chord, in mm. The gap between the ribs is this × cos(angle), so 24.7 mm at 35 and 45°. Larger is lighter | `rib_spacing_1`, `rib_spacing_2` | `--rib-spacing 35 35` | 35 for both sets |
-| Lean of the ribs from the span, up to 60° | `rib_angle_1`, `rib_angle_2` | `--rib-angle 45 -45` | 45 and -45 |
+| Lean of the ribs from the span, up to 60°. For one set only (a / pattern), set `rib_spacing_2` to 0, or give one `--rib-angle` | `rib_angle_1`, `rib_angle_2` | `--rib-angle 45 -45` | 45 and -45 |
 | Heights where the ribs begin and stop, in mm above the bed. 0 and 0 run them the full height | `rib_start_z`, `rib_end_z` | `--rib-start-z`, `--rib-end-z` | 0, 0 |
 | Openings in the ribs, to save weight | `lightening_holes` | `--solid-ribs` turns them off | On |
 | Rib kept along the skin beside the openings, in mm | `rib_strip` | `--rib-strip` | 2 |
+| Shape of the openings: `straight`, `arc` or `parabola`. The upper side never leans past the overhang limit | `hole_shape` | `--hole-shape` | straight |
+| How far a rib may lean out as it grows, in degrees from vertical, up to 90 for no limit: the upper side of each opening, and ribs growing out of the skin | `rib_overhang_limit` | `--rib-overhang-limit` | 45 |
+| Height around each crossing where the ribs stay full depth, in mm | `contact_length` | `--contact-length` | 3 |
+| Each rib grows from one skin and reaches across to the other, instead of two halves meeting in the middle | `one_sided_ribs` | `--one-sided-ribs` | Off |
 | Gap between the two lines of a rib, in mm. Smaller puts them closer together | `slit_width` | `--slit` | 0.02 in the plugin, 0.11 in the converter. **Recommended: 0.02**, which has worked well for the author |
-| How far spar hole seams weave from side to side, as a part of the hole's width. 0 is straight | `seam_zigzag` | `--seam-zigzag` | 0.25 |
+| How far spar hole seams weave from side to side, as a part of the hole's width, up to 0.5. The two seams of a hole weave a quarter wave apart. 0 is straight | `seam_zigzag` | `--seam-zigzag` | 0.25 |
 | Keeping the ribs from all crossing on one layer, by widening the second spacing up to 15% when both are equal | `stagger_crossings` | `--no-stagger` turns it off | On |
 | Layers that close the top. 0 leaves it open | `top_layers` | `--top-layers` | 3 |
 | Solid layers at the bottom. Must match the slicer | `bottom_layers`, follows the slicer | `--bottom-layers` | 3 |
@@ -109,6 +128,8 @@ It is not made for fuselages. A wing that splits into pieces near its end, such 
 
 **Version 0.4.8, ribs beside a spar tube reach its wall:** checked with the automatic tests and the planner on four real wings. It has not been sliced or printed.
 
+**Version 0.5.0, rib opening shapes, contact length, one-sided ribs, rib overhang limit, seam zigzag up to half the hole width (it was limited to 3 mm), and the two seams of a spar hole weave out of step:** checked with the automatic tests and the converter on one generated wing and one real wing. The ribs with default settings are the same as 0.4.8. The seams differ: the upper seam of each spar hole now runs a quarter wave behind the lower one, and seams in holes wider than 12 mm weave further. It has not been sliced or printed.
+
 Development was on Windows. The automatic tests also run on Linux. Strength has not been tested.
 
 ## Files
@@ -118,7 +139,8 @@ Development was on Windows. The automatic tests also run on Linux. Strength has 
 | `vase_wing.py` | The OrcaSlicer plugin. It also holds the rib planner that the converter uses |
 | `vase_convert.py` | The converter |
 | `AGENTS.md` | Short instructions for AI agents that run the converter |
-| `docs/` | The two guides, their pictures, and the icon |
+| `docs/` | The two guides, the [configuration guide](docs/settings.md), their pictures, and the icon |
+| `docs/make_setting_images.py` | Draws the pictures in the configuration guide from the planner. Run it again after changing the planner |
 | `tests/` | Automatic checks, run on every push |
 
 ## Related
