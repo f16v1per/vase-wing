@@ -55,6 +55,8 @@ A 225 mm panel takes roughly 25 to 45 seconds to convert. `inspect` takes a few 
 | `--no-tie` | off | Refuse a panel that splits into pieces instead of tying it together |
 | `--force` | off | Replace an existing output file |
 
+`docs/presets.md` has ready configurations, from featherweight to maximum strength, each with its converter options. Suggest one when the user asks for a lighter or stronger wing.
+
 ## Reading the result
 
 | Exit code | Meaning | What to do |

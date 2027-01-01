@@ -103,6 +103,8 @@ In the **Others** tab, under **Plugin Configuration**, click **Configure** (4 in
 | `bottom_layers` | 3 | Uses the slicer's own number of bottom layers. 0 turns off the fix that keeps layer starts away from the ribs |
 | `bridge_islands` | true | Ties separate pieces together with a strip that you cut off after printing |
 
+To try other combinations, copy a full configuration from [Presets](presets.md) into the **Configure** box.
+
 The defaults are starting points that sliced correctly. They are not tested for strength. The [configuration guide](settings.md) has a picture of each setting, with its minimum and maximum.
 
 ### Rib spacing

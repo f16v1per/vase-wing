@@ -218,6 +218,19 @@ def test_stringers_parallel_to_ribs(_):
             raise AssertionError(f"{bad} was accepted")
 
 
+def test_presets_are_complete(_):
+    """Every preset in docs/presets.md is a full plugin configuration: each setting, no stale ones, the right kind of value."""
+    import re
+    text = (ROOT / "docs" / "presets.md").read_text(encoding="utf-8")
+    blocks = [json.loads(b) for b in re.findall(r"```json\n(.*?)```", text, re.S)]
+    assert len(blocks) >= 7, len(blocks)
+    for cfg in blocks:
+        assert set(cfg) == set(vc.core.DEFAULTS), set(cfg) ^ set(vc.core.DEFAULTS)
+        for k, v in cfg.items():
+            d = vc.core.DEFAULTS[k]
+            assert type(v) is type(d) or (isinstance(d, (int, float)) and not isinstance(d, bool) and type(v) in (int, float)), (k, v)
+
+
 def test_rib_return_coefficient(_):
     """rib_return_coefficient sets the edge of straight holes to coefficient x 90 degrees. 0.5 is the old 45 degrees."""
     m, lh = wing(), 0.2

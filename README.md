@@ -28,6 +28,8 @@ You model an ordinary solid wing. Vase Wing cuts thin slits into it, so the sing
 
 **[Configuration guide](docs/settings.md)**: every setting, with a picture of a small and a large value, a short description, and its default, minimum, and maximum.
 
+**[Presets](docs/presets.md)**: full configurations to copy and try, from featherweight to maximum strength, with the matching converter commands.
+
 | Small: ribs every 20 mm | Large: ribs every 60 mm |
 |---|---|
 | <img src="docs/settings/rib_spacing-small.png" alt="Side view of a wing with ribs every 20 mm"> | <img src="docs/settings/rib_spacing-large.png" alt="Side view of a wing with ribs every 60 mm"> |

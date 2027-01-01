@@ -144,7 +144,7 @@ Add these to the `convert` command. Add `--force` as well to replace the file yo
 | One set of ribs, a / pattern instead of an X | `--rib-angle 45` |
 | Open ends, with no closing layers | `--top-layers 0` |
 
-These values show how the options work. They are not recommended sizes. To see every option, run `uv run vase_convert.py convert --help`, or read the table in [AGENTS.md](../AGENTS.md).
+These values show how the options work. They are not recommended sizes. For combinations of options checked with the planner, though not yet printed, see [Presets](presets.md). To see every option, run `uv run vase_convert.py convert --help`, or read the table in [AGENTS.md](../AGENTS.md).
 
 ## If something goes wrong
 

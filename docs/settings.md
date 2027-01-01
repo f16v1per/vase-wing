@@ -5,6 +5,8 @@ Every setting of Vase Wing, with a picture of a small and a large value.
 - **OrcaSlicer plugin:** open the **Others** tab, and under **Plugin Configuration** click **Configure**. Change the values, click **Save**, and slice again. The [plugin guide](plugin-guide.md#settings) shows where.
 - **Converter:** add the option to the command, for example `--rib-spacing 30`. The [converter guide](converter-guide.md#changing-the-ribs) has examples.
 
+For ready-made combinations, from featherweight to maximum strength, see [Presets](presets.md).
+
 The defaults sliced correctly. They have not been tested for strength. See [What has been tested](../README.md#what-has-been-tested) before you print.
 
 ## All settings
