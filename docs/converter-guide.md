@@ -136,7 +136,9 @@ Add these to the `convert` command. Add `--force` as well to replace the file yo
 | No overhang limit on the ribs, for printers that bridge well | `--rib-overhang-limit 90` |
 | Ribs that stay full depth further either side of each crossing | `--contact-length 8` |
 | Ribs that reach from one skin to the other, instead of two halves meeting in the middle | `--one-sided-ribs` |
-| Stringers along the span between the ribs, to keep the skin from bowing | `--stringers-per-bay 1 --stringer-height 2` |
+| Stringers along the span in each bay, to keep the skin from bowing | `--stringers-per-bay 1 --stringer-height 2` |
+| Stringers that weave like the spar seams | `--stringers-per-bay 1 --stringer-zigzag --stringer-zigzag-width 2` |
+| Ribs that drop straight back to the skin after each crossing | `--rib-return-coefficient 1` |
 | One set of ribs, a / pattern instead of an X | `--rib-angle 45` |
 | Open ends, with no closing layers | `--top-layers 0` |
 

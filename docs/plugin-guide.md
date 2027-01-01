@@ -87,10 +87,13 @@ In the **Others** tab, under **Plugin Configuration**, click **Configure** (4 in
 | `rib_strip` | 2 | Rib kept along the skin beside those openings, in mm |
 | `hole_shape` | straight | Shape of each opening: `straight` (45° edges), `arc` or `parabola`. A curve runs from the full-depth zone at each crossing down to the strip halfway between them. Where its upper side would be steeper than `rib_overhang_limit`, it becomes a straight line |
 | `rib_overhang_limit` | 45 | How far a rib may lean out as it grows, in degrees from vertical. 90 means no limit, so curves keep their full shape on both sides and ribs may start at full depth. It sets the upper side of each opening, and how fast ribs grow out of the skin. Above 45 has not been printed |
+| `rib_return_coefficient` | 0.5 | Straight holes: how quickly a rib returns to the skin after a crossing. The edge leans at this × 90°: 0.5 is 45°, 1 is at once. The upper side still keeps to `rib_overhang_limit`. Not sliced or printed yet |
 | `contact_length` | 3 | Height around each crossing, in mm, where the ribs stay full depth. Larger is stiffer and heavier |
 | `one_sided_ribs` | false | Each rib grows from one skin, the one the spar holes sit nearest, and reaches across to touch the other. Past a hole in its way, the far skin gets its own half |
-| `stringers_per_bay` | 0 | Stringers in each gap between the lines where ribs cross: straight stiffeners along the span, on both skins. 0 is none. See [Stringers](settings.md#stringers). Not sliced or printed yet |
+| `stringers_per_bay` | 0 | Stringers in each bay, the diamond between ribs: stiffeners along the span on both skins, spaced evenly across the bay and centred on it. 0 is none. See [Stringers](settings.md#stringers). Not sliced or printed yet |
 | `stringer_height` | 2 | How far each stringer reaches in from the skin, in mm |
+| `stringer_zigzag` | false | Stringers weave from side to side like the spar seams |
+| `stringer_zigzag_width` | 2 | Side-to-side width of that zigzag, in mm |
 | `slit_width` | 0.02 | Distance between the two lines of a rib, in mm. Smaller puts them closer together |
 | `seam_zigzag` | 0.25 | How far the seam that joins a spar hole to the skin weaves from side to side, as a part of the hole's width, up to 0.5. The seams to the lower and upper skin weave a quarter wave apart. 0 keeps it straight |
 | `stagger_crossings` | true | Widens the second spacing by up to 15% when both are equal, so the ribs do not all cross on one layer. See [Rib spacing](#rib-spacing) |

@@ -33,8 +33,8 @@ You model an ordinary solid wing. Vase Wing cuts thin slits into it, so the sing
 | <img src="docs/settings/rib_spacing-small.png" alt="Side view of a wing with ribs every 20 mm"> | <img src="docs/settings/rib_spacing-large.png" alt="Side view of a wing with ribs every 60 mm"> |
 
 - **Rib layout:** [spacing](docs/settings.md#rib-spacing), [angle](docs/settings.md#rib-angle), [start height](docs/settings.md#rib-start-height), [end height](docs/settings.md#rib-end-height)
-- **Rib shape:** [lightening holes](docs/settings.md#lightening-holes), [strip](docs/settings.md#rib-strip), [hole shape](docs/settings.md#hole-shape), [contact length](docs/settings.md#contact-length), [overhang limit](docs/settings.md#rib-overhang-limit), [one-sided ribs](docs/settings.md#one-sided-ribs)
-- **Stringers:** [stringers per bay](docs/settings.md#stringers-per-bay), [stringer height](docs/settings.md#stringer-height)
+- **Rib shape:** [lightening holes](docs/settings.md#lightening-holes), [strip](docs/settings.md#rib-strip), [hole shape](docs/settings.md#hole-shape), [return coefficient](docs/settings.md#rib-return-coefficient), [contact length](docs/settings.md#contact-length), [overhang limit](docs/settings.md#rib-overhang-limit), [one-sided ribs](docs/settings.md#one-sided-ribs)
+- **Stringers:** [stringers per bay](docs/settings.md#stringers-per-bay), [stringer height](docs/settings.md#stringer-height), [zigzag](docs/settings.md#stringer-zigzag), [zigzag width](docs/settings.md#stringer-zigzag-width)
 - **Lines:** [slit width](docs/settings.md#slit-width), [line width](docs/settings.md#line-width), [layer height](docs/settings.md#layer-height)
 - **Spar holes:** [seam zigzag](docs/settings.md#seam-zigzag)
 - **Layers:** [stagger crossings](docs/settings.md#stagger-crossings), [top layers](docs/settings.md#top-layers), [bottom layers](docs/settings.md#bottom-layers)
@@ -79,10 +79,12 @@ For the plugin, click **Configure** at the bottom of the **Others** tab. For the
 | Rib kept along the skin beside the openings, in mm | `rib_strip` | `--rib-strip` | 2 |
 | Shape of the openings: `straight`, `arc` or `parabola`. The upper side never leans past the overhang limit | `hole_shape` | `--hole-shape` | straight |
 | How far a rib may lean out as it grows, in degrees from vertical, up to 90 for no limit: the upper side of each opening, and ribs growing out of the skin | `rib_overhang_limit` | `--rib-overhang-limit` | 45 |
+| How quickly a rib returns to the skin after a crossing, for straight holes: the edge leans at this × 90°, so 0.5 is 45° and 1 is at once | `rib_return_coefficient` | `--rib-return-coefficient` | 0.5 |
 | Height around each crossing where the ribs stay full depth, in mm | `contact_length` | `--contact-length` | 3 |
 | Each rib grows from one skin and reaches across to the other, instead of two halves meeting in the middle | `one_sided_ribs` | `--one-sided-ribs` | Off |
-| Stringers: straight stiffeners along the span on both skins, in each gap between ribs. 0 is none | `stringers_per_bay` | `--stringers-per-bay` | 0 |
+| Stringers: stiffeners along the span on both skins, spaced evenly across each bay between the ribs and centred on it. 0 is none | `stringers_per_bay` | `--stringers-per-bay` | 0 |
 | How far each stringer reaches in from the skin, in mm | `stringer_height` | `--stringer-height` | 2 |
+| Stringers weave from side to side like the spar seams, by this width in mm | `stringer_zigzag`, `stringer_zigzag_width` | `--stringer-zigzag`, `--stringer-zigzag-width` | Off, 2 |
 | Gap between the two lines of a rib, in mm. Smaller puts them closer together | `slit_width` | `--slit` | 0.02 in the plugin, 0.11 in the converter. **Recommended: 0.02**, which has worked well for the author |
 | How far spar hole seams weave from side to side, as a part of the hole's width, up to 0.5. The two seams of a hole weave a quarter wave apart. 0 is straight | `seam_zigzag` | `--seam-zigzag` | 0.25 |
 | Keeping the ribs from all crossing on one layer, by widening the second spacing up to 15% when both are equal | `stagger_crossings` | `--no-stagger` turns it off | On |
@@ -133,7 +135,7 @@ It is not made for fuselages. A wing that splits into pieces near its end, such 
 
 **Version 0.5.0, rib opening shapes, contact length, one-sided ribs, rib overhang limit, seam zigzag up to half the hole width (it was limited to 3 mm), and the two seams of a spar hole weave out of step:** checked with the automatic tests and the converter on one generated wing and one real wing. The ribs with default settings are the same as 0.4.8. The seams differ: the upper seam of each spar hole now runs a quarter wave behind the lower one, and seams in holes wider than 12 mm weave further. It has not been sliced or printed.
 
-**Version 0.5.1, stringers:** checked with the automatic tests and the converter on one generated wing. With stringers off, which is the default, the output is the same as 0.5.0. It has not been sliced or printed.
+**Version 0.5.1, stringers and the rib return coefficient:** checked with the automatic tests and the converter on one generated wing. With the new settings at their defaults, stringers off and a coefficient of 0.5, the output is the same as 0.5.0. It has not been sliced or printed.
 
 Development was on Windows. The automatic tests also run on Linux. Strength has not been tested.
 

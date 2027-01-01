@@ -353,6 +353,9 @@ def pictures():
     for shape in ("straight", "arc", "parabola"):
         P[f"hole_shape-{shape}"] = (lambda s: lambda: profile(f"hole_shape-{s}", f"hole_shape = {s}", *plan(hole_shape=s)))(shape)
     pair("contact_length", (0, 10), prof, fmt=lambda v: f"{v:g} mm")
+    pair("rib_return_coefficient", (0.25, 1), prof, fmt=lambda v: f"{v:g}")
+    P["rib_return_coefficient-nolimit"] = lambda: profile("rib_return_coefficient-nolimit", "rib_return_coefficient = 1, no overhang limit",
+                                                          *plan(rib_return_coefficient=1, rib_overhang_limit=90))
     pair("rib_overhang_limit", (25, 90), prof, fmt=lambda v: f"{v:g} degrees, arc", hole_shape="arc")
     pair("one_sided_ribs", (False, True), prof, fmt=lambda v: "on" if v else "off")
     noz = lambda n, t, r, z, lw: nozzle(n, t, r, z, lw)
@@ -366,6 +369,11 @@ def pictures():
 
     pair("stringers_per_bay", (1, 3), lambda n, t, r, z, lw: layout(n, t, r, z, note="green: stringers   orange: ribs   blue: spar seams"),
          fmt=lambda v: f"{v}")
+
+    pair("stringer_zigzag", (False, True), lambda n, t, r, z, lw: layout(n, t, r, z, note="green: stringers   orange: ribs   blue: spar seams"),
+         fmt=lambda v: "on" if v else "off", stringers_per_bay=1)
+    pair("stringer_zigzag_width", (1, 6), lambda n, t, r, z, lw: layout(n, t, r, z, note="green: stringers   orange: ribs   blue: spar seams"),
+         fmt=lambda v: f"{v:g} mm", stringers_per_bay=1, stringer_zigzag=True)
 
     def stringer_layer(n, t, rec, zs, lw):
         i = int(np.argmin(abs(zs - 40)))
