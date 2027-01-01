@@ -344,10 +344,16 @@ def advice(text):
         return "Use --rib-start-z and --rib-end-z heights within the print, with the end above the start. 0 means the bed and the top."
     if "rib_angle" in t:
         return "Use --rib-angle values from -60 to 60."
+    if "no room to lean" in t:
+        return "Raise --rib-overhang-limit, use smaller --rib-angle values, or leave out --stringer-zigzag."
+    if "stringer" in t:
+        return "Use --stringers-per-bay from 0 to 10 with ribs turned on, fewer of them or a larger --rib-spacing if they are too close, a --stringer-height from 0.5 to 20, and a --stringer-zigzag-width from 0.6 mm up to the gap between stringers."
     if "rib_spacing" in t:
         return "Use --rib-spacing values of 5 or more."
     if "contact_length" in t:
         return "Use a --contact-length from 0 to 50."
+    if "rib_return_coefficient" in t:
+        return "Use a --rib-return-coefficient from 0 to 1, where 0.5 is 45 degrees."
     if "rib_overhang_limit" in t:
         return "Use a --rib-overhang-limit above 0 and up to 90, where 90 means no limit."
     if "other end" in t:
@@ -411,7 +417,10 @@ def convert(a):
            "slit_width": a.slit, "rib_strip": a.rib_strip, "lightening_holes": not a.solid_ribs, "bridge_islands": not a.no_tie,
            "top_layers": a.top_layers, "bottom_layers": a.bottom_layers, "seam_zigzag": a.seam_zigzag, "stagger_crossings": not a.no_stagger,
            "hole_shape": a.hole_shape, "contact_length": a.contact_length, "one_sided_ribs": a.one_sided_ribs,
-           "rib_overhang_limit": a.rib_overhang_limit}
+           "rib_overhang_limit": a.rib_overhang_limit, "stringers_per_bay": a.stringers_per_bay, "stringer_height": a.stringer_height,
+           "stringer_zigzag": a.stringer_zigzag, "stringer_zigzag_width": a.stringer_zigzag_width,
+           "rib_return_coefficient": a.rib_return_coefficient, "stringer_position": a.stringer_position,
+           "stringer_direction": a.stringer_direction}
     n = int(round(m.extents[2] / a.layer_height))
     zs = (np.arange(n) + 0.5) * a.layer_height
     zs = zs[zs < m.extents[2]]
@@ -485,9 +494,16 @@ def main():
     q.add_argument("--rib-strip", type=float, default=2.0, metavar="MM", help="rib kept along the skin beside the lightening holes")
     q.add_argument("--solid-ribs", action="store_true", help="no lightening holes")
     q.add_argument("--hole-shape", choices=["straight", "arc", "parabola"], default="straight", help="edge of the lightening holes; the upper side never leans past --rib-overhang-limit")
+    q.add_argument("--rib-return-coefficient", type=float, default=0.5, metavar="C", help="straight holes: edge angle is C x 90 degrees, so 0.5 is 45 and 1 returns to the skin at once; the upper side still keeps to --rib-overhang-limit")
     q.add_argument("--rib-overhang-limit", type=float, default=45.0, metavar="DEG", help="degrees from vertical that a rib may lean out as it grows; 90 means no limit")
     q.add_argument("--contact-length", type=float, default=3.0, metavar="MM", help="height around each crossing where the ribs stay full depth")
     q.add_argument("--one-sided-ribs", action="store_true", help="each rib grows from one skin and reaches across to the other")
+    q.add_argument("--stringers-per-bay", type=int, default=0, metavar="N", help="straight stiffeners along the span on both skins, in each gap between the lines where ribs cross; 0 is none")
+    q.add_argument("--stringer-height", type=float, default=2.0, metavar="MM", help="how far each stringer reaches in from the skin")
+    q.add_argument("--stringer-direction", choices=["span", "ribs"], default="span", help="span: stringers straight along the span; ribs: parallel to each set of ribs, crossing in the middle of each diamond")
+    q.add_argument("--stringer-position", choices=["bay", "intersection"], default="bay", help="bay: stringers centred between neighbouring rib crossings; intersection: in line with the crossings")
+    q.add_argument("--stringer-zigzag", action="store_true", help="stringers weave from side to side like the spar seams")
+    q.add_argument("--stringer-zigzag-width", type=float, default=2.0, metavar="MM", help="side to side width of the stringer zigzag, 0.6 mm up to the gap between stringers")
     q.add_argument("--seam-zigzag", type=float, default=0.25, metavar="PART", help="tube seams sweep side to side by this part of the hole width, up to 0.5; 0 keeps them straight")
     q.add_argument("--top-layers", type=int, default=3, metavar="N", help="close upward-facing ends with N layers; 0 leaves them open")
     q.add_argument("--no-stagger", action="store_true", help="keep equal rib spacings exactly, so all ribs cross on the same layers")

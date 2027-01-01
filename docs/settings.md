@@ -5,6 +5,8 @@ Every setting of Vase Wing, with a picture of a small and a large value.
 - **OrcaSlicer plugin:** open the **Others** tab, and under **Plugin Configuration** click **Configure**. Change the values, click **Save**, and slice again. The [plugin guide](plugin-guide.md#settings) shows where.
 - **Converter:** add the option to the command, for example `--rib-spacing 30`. The [converter guide](converter-guide.md#changing-the-ribs) has examples.
 
+For ready-made combinations, from featherweight to maximum strength, see [Presets](presets.md).
+
 The defaults sliced correctly. They have not been tested for strength. See [What has been tested](../README.md#what-has-been-tested) before you print.
 
 ## All settings
@@ -18,9 +20,16 @@ The defaults sliced correctly. They have not been tested for strength. See [What
 | [Lightening holes](#lightening-holes) | `lightening_holes` | `--solid-ribs` turns them off | On | Off | On |
 | [Rib strip](#rib-strip) | `rib_strip` | `--rib-strip` | 2 mm | None checked | None checked |
 | [Hole shape](#hole-shape) | `hole_shape` | `--hole-shape` | straight | straight, arc or parabola | |
+| [Rib return coefficient](#rib-return-coefficient) | `rib_return_coefficient` | `--rib-return-coefficient` | 0.5 (45°) | 0 | 1 |
 | [Contact length](#contact-length) | `contact_length` | `--contact-length` | 3 mm | 0 mm | 50 mm |
 | [Rib overhang limit](#rib-overhang-limit) | `rib_overhang_limit` | `--rib-overhang-limit` | 45° | More than 0° | 90° (no limit) |
 | [One-sided ribs](#one-sided-ribs) | `one_sided_ribs` | `--one-sided-ribs` | Off | Off | On |
+| [Stringers per bay](#stringers-per-bay) | `stringers_per_bay` | `--stringers-per-bay` | 0 (none) | 0 | 10, and at least 3 mm apart |
+| [Stringer direction](#stringer-direction) | `stringer_direction` | `--stringer-direction` | span | span or ribs | |
+| [Stringer position](#stringer-position) | `stringer_position` | `--stringer-position` | bay | bay or intersection | |
+| [Stringer height](#stringer-height) | `stringer_height` | `--stringer-height` | 2 mm | 0.5 mm | 20 mm |
+| [Stringer zigzag](#stringer-zigzag) | `stringer_zigzag` | `--stringer-zigzag` | Off | Off | On |
+| [Stringer zigzag width](#stringer-zigzag-width) | `stringer_zigzag_width` | `--stringer-zigzag-width` | 2 mm | 0.6 mm | 20 mm, and the gap between stringers |
 | [Slit width](#slit-width) | `slit_width` | `--slit` | 0.02 mm in the plugin, 0.11 mm in the converter | 0.02 mm | 0.3 mm |
 | [Seam zigzag](#seam-zigzag) | `seam_zigzag` | `--seam-zigzag` | 0.25 | 0 (straight) | 0.5 |
 | [Stagger crossings](#stagger-crossings) | `stagger_crossings` | `--no-stagger` turns it off | On | Off | On |
@@ -41,7 +50,7 @@ There are four kinds of picture:
 
 | Picture | What you see |
 |---|---|
-| **Side view** | The whole panel seen from the side, as it stands on the bed. Orange: ribs. Blue: the seams that join the spar holes (light blue) to the skin |
+| **Side view** | The whole panel seen from the side, as it stands on the bed. Orange: ribs. Green: stringers. Blue: the seams that join the spar holes (light blue) to the skin |
 | **Rib profile** | One rib, seen square on, between two crossings. Grey: the two skins. Orange: the printed rib, including the line that wraps round the end of each slit. White: open. The lower skin is on the left, the upper skin on the right, and print height goes up |
 | **Nozzle path** | A small part of one layer from above, to scale. Grey: the model. Orange: the printed line. Blue: the centre of the nozzle path |
 | **Layers** | Whole layers from above, with the nozzle path in blue |
@@ -146,6 +155,21 @@ Shape of the lightening holes. `straight` cuts 45° edges, which the strip flatt
 |---|---|---|
 | ![Rib profile with straight holes](settings/hole_shape-straight.png) | ![Rib profile with arc holes](settings/hole_shape-arc.png) | ![Rib profile with parabolic holes](settings/hole_shape-parabola.png) |
 
+### Rib return coefficient
+
+How quickly a rib returns to the skin after each crossing, for `straight` holes. The edge of the hole leans at the coefficient × 90° from the span: 0.5 is the usual 45°. At 1 the rib stays full depth for the contact length, then turns straight back to the rib strip, like a column at each crossing. Lower values leave the rib deeper for longer, and 0 gives solid ribs. The upper side of each hole still keeps to the [rib overhang limit](#rib-overhang-limit), so at 1 only the lower side gets the sharp turn unless the limit is raised to 90°. Arc and parabola holes keep their own curves.
+
+| Plugin | Converter | Default | Min | Max |
+|---|---|---|---|---|
+| `rib_return_coefficient` | `--rib-return-coefficient` | 0.5 (45°) | 0 (solid ribs) | 1 (at once) |
+
+| Small: 0.25 | Large: 1 | 1, with no overhang limit |
+|---|---|---|
+| ![Rib profile with a coefficient of 0.25](settings/rib_return_coefficient-small.png) | ![Rib profile with a coefficient of 1](settings/rib_return_coefficient-large.png) | ![Rib profile with a coefficient of 1 and no overhang limit](settings/rib_return_coefficient-nolimit.png) |
+| A narrow diamond: the rib stays deep for most of the way | A column at each crossing, then a sharp turn back to the strip. The upper side still closes at 45° | A square-cornered hole. Above 45° has not been printed |
+
+Not sliced or printed.
+
 ### Contact length
 
 Height around each crossing where both ribs stay full depth, skin to skin. Longer is stiffer and heavier.
@@ -186,6 +210,104 @@ Normally each rib is two halves, one from each skin, that meet in the middle. On
 |---|---|
 | ![Rib profile with two halves](settings/one_sided_ribs-small.png) | ![Rib profile of a one-sided rib](settings/one_sided_ribs-large.png) |
 | Two halves meet in the middle | One rib from the lower skin, touching the upper skin at each crossing |
+
+---
+
+## Stringers
+
+Stringers are short stiffeners on the inside of both skins that run along the span, between the ribs. They help keep the skin from bowing between widely spaced ribs, and they cross the heights where ribs cross. Each is a slit from the skin, like a rib that stops `stringer_height` in. They are not cut where a spar hole, a seam, or the start of the layer is in the way, or where the wing is too thin for the stringers on both skins to stay apart. After such a gap they grow back at `rib_overhang_limit`.
+
+Where a stringer meets a rib, the skin has a short opening a few layers high, the same as where two ribs cross.
+
+Stringers have been checked by the planner only. They have not been sliced or printed.
+
+### Stringers per bay
+
+How many stringers go in each bay: the space between two neighbouring rib crossings, along the chord. Each diamond between the ribs has crossings at its middle and at both sides, so it holds two bays side by side. Stringers are spaced evenly across each bay and centred on it, and each runs from the rib below to the rib above. With equal rib spacings and `--no-stagger`, they line up from one diamond to the next, and are joined into straight stringers that run the full height, halfway between the columns of crossings. With staggered ribs, the default, each diamond's stringers sit between its own crossings. With a single set of ribs there are no crossings, so stringers run the full height, spaced evenly between the ribs. Stringers need at least one set of ribs, and must stay at least 3 mm apart.
+
+| Plugin | Converter | Default | Min | Max |
+|---|---|---|---|---|
+| `stringers_per_bay` | `--stringers-per-bay` | 0 (none) | 0 | 10 |
+
+| 1 | 3 |
+|---|---|
+| ![Side view with one stringer per bay](settings/stringers_per_bay-small.png) | ![Side view with three stringers per bay](settings/stringers_per_bay-large.png) |
+| The ribs are staggered, as by default, so each diamond gets its own stringers, one between each pair of its crossings | Three in each bay. The outer ones are shorter, because the diamond narrows toward its ends |
+
+### Stringer direction
+
+Which way the stringers run.
+
+| Plugin | Converter | Default |
+|---|---|---|
+| `stringer_direction` | `--stringer-direction` | span |
+
+- **span**: straight along the span, placed by [stringer position](#stringer-position).
+- **ribs**: parallel to each set of ribs, spaced evenly between neighbouring ribs of that set, and running the full height. With 1 per bay and an X pattern, the two sets of stringers cross in the middle of each diamond, which splits it into four smaller diamonds, and they cross the other set's ribs halfway between crossings. That's where the lightening holes are, so the rib there is only the rib strip. With a single set of ribs, the stringers are shallow ribs in between that never cross. `stringer_position` is not used.
+
+Stringers parallel to the ribs cross more often than stringers along the span, so the skin has more of the short openings that come with each crossing. Without staggering, their crossings share layers, like the rib crossings that once printed as a weak line.
+
+| span | ribs |
+|---|---|
+| ![Side view with stringers along the span](settings/stringer_direction-small.png) | ![Side view with stringers parallel to the ribs](settings/stringer_direction-large.png) |
+| 1 per bay, between the crossings | 1 between neighbouring ribs of each set. The two sets cross in the middle of each diamond |
+
+### Stringer position
+
+Where stringers along the span sit relative to the rib crossings. Not used when `stringer_direction` is `ribs`.
+
+| Plugin | Converter | Default |
+|---|---|---|
+| `stringer_position` | `--stringer-position` | bay |
+
+- **bay**: centred between neighbouring crossings, as described above. Seen from above, the stringers sit in the middle of the openings in the ribs, and never at a crossing.
+- **intersection**: in line with the crossings. Each diamond's stringers are spaced evenly across the whole diamond, so with 1 per bay there is one in its middle, which lines up with the crossings above and below it. With equal spacings and `--no-stagger`, it runs through them as one straight stringer.
+
+| bay | intersection |
+|---|---|
+| ![Side view with stringers between the crossings](settings/stringer_position-bay.png) | ![Side view with stringers through the crossings](settings/stringer_position-intersection.png) |
+| 1 per bay with `--no-stagger`: straight stringers halfway between the columns of crossings (red circles) | 1 per bay with `--no-stagger`: straight stringers through the crossings |
+
+### Stringer height
+
+How far each stringer reaches in from the skin, in mm. 2 mm matches the default rib strip.
+
+| Plugin | Converter | Default |
+|---|---|---|
+| `stringer_height` | `--stringer-height` | 2 mm |
+
+| Small: 1 mm | Large: 4 mm |
+|---|---|
+| ![Layer with 1 mm stringers](settings/stringer_height-small.png) | ![Layer with 4 mm stringers](settings/stringer_height-large.png) |
+| Short stringers from both skins, with 1 stringer per bay | Deeper stringers, 4 mm in from each skin. Wherever the wing is too thin for the stringers on both skins to stay apart, they are left out |
+
+### Stringer zigzag
+
+Stringers weave from side to side, like the [seams of the spar holes](#seam-zigzag), instead of running straight. The zigzag leans 42° from the stringer, so each layer moves at most 0.9 layer heights sideways. All stringers weave in step, so neighbours never close up. Stringers along the span are kept only where their zigzag stays inside the bay.
+
+The zigzag never leans further than the [rib overhang limit](#rib-overhang-limit) allows. Stringers parallel to the ribs already lean with them, so only what is left of the limit goes to the zigzag: with 30° ribs and the default 45° limit, about 23°. With 45° ribs there is nothing left, so the zigzag is refused, unless the limit is raised. A lower limit also reduces the zigzag of stringers along the span.
+
+| Plugin | Converter | Default |
+|---|---|---|
+| `stringer_zigzag` | `--stringer-zigzag` | Off |
+
+| Off | On, 2 mm wide | On, parallel to 30° ribs |
+|---|---|---|
+| ![Side view with straight stringers](settings/stringer_zigzag-small.png) | ![Side view with zigzag stringers](settings/stringer_zigzag-large.png) | ![Side view with zigzag stringers parallel to 30 degree ribs](settings/stringer_direction-zigzag.png) |
+| | | The zigzag leans at most 23° more than the ribs, so its sections alternate between about 9° and 45° from the span |
+
+### Stringer zigzag width
+
+Distance from one side of the stringer zigzag to the other, in mm. It must fit between neighbouring stringers.
+
+| Plugin | Converter | Default | Min | Max |
+|---|---|---|---|---|
+| `stringer_zigzag_width` | `--stringer-zigzag-width` | 2 mm | 0.6 mm | 20 mm, and the gap between stringers |
+
+| Small: 1 mm | Large: 6 mm |
+|---|---|
+| ![Side view with a 1 mm stringer zigzag](settings/stringer_zigzag_width-small.png) | ![Side view with a 6 mm stringer zigzag](settings/stringer_zigzag_width-large.png) |
+| A tight weave | A wide weave, shorter in each bay because the zigzag must stay inside it. The dots near the edges are short pieces where the wing is barely thick enough |
 
 ---
 

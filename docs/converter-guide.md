@@ -136,10 +136,15 @@ Add these to the `convert` command. Add `--force` as well to replace the file yo
 | No overhang limit on the ribs, for printers that bridge well | `--rib-overhang-limit 90` |
 | Ribs that stay full depth further either side of each crossing | `--contact-length 8` |
 | Ribs that reach from one skin to the other, instead of two halves meeting in the middle | `--one-sided-ribs` |
+| Stringers along the span in each bay, to keep the skin from bowing | `--stringers-per-bay 1 --stringer-height 2` |
+| Stringers that weave like the spar seams | `--stringers-per-bay 1 --stringer-zigzag --stringer-zigzag-width 2` |
+| Stringers in line with the rib crossings, instead of between them | `--stringers-per-bay 1 --stringer-position intersection` |
+| Stringers parallel to the ribs, crossing in the middle of each diamond | `--stringers-per-bay 1 --stringer-direction ribs` |
+| Ribs that drop straight back to the skin after each crossing | `--rib-return-coefficient 1` |
 | One set of ribs, a / pattern instead of an X | `--rib-angle 45` |
 | Open ends, with no closing layers | `--top-layers 0` |
 
-These values show how the options work. They are not recommended sizes. To see every option, run `uv run vase_convert.py convert --help`, or read the table in [AGENTS.md](../AGENTS.md).
+These values show how the options work. They are not recommended sizes. For combinations of options checked with the planner, though not yet printed, see [Presets](presets.md). To see every option, run `uv run vase_convert.py convert --help`, or read the table in [AGENTS.md](../AGENTS.md).
 
 ## If something goes wrong
 

@@ -34,8 +34,15 @@ A 225 mm panel takes roughly 25 to 45 seconds to convert. `inspect` takes a few 
 | `--solid-ribs` | off | No lightening holes |
 | `--hole-shape SHAPE` | straight | Edge of the lightening holes: `straight` (45 degrees), `arc` or `parabola`. A curve runs from the full-depth zone at each crossing down to the strip halfway between them. Where its upper side would be steeper than `--rib-overhang-limit`, it becomes a straight line |
 | `--rib-overhang-limit DEG` | 45 | Degrees from vertical that a rib may lean out as it grows: the upper side of each hole, and ribs growing out of the skin. Up to 90, which means no limit. Above 45 has not been printed |
+| `--rib-return-coefficient C` | 0.5 | Straight holes: how quickly a rib returns to the skin after a crossing. The edge leans at C × 90 degrees: 0.5 is 45, 1 is at once, 0 gives solid ribs. The upper side still keeps to `--rib-overhang-limit`. Not sliced or printed |
 | `--contact-length MM` | 3 | Height around each crossing where the ribs stay full depth. Larger is stiffer and heavier |
 | `--one-sided-ribs` | off | Each rib grows from one skin, the one the spar holes sit nearest, and reaches across to touch the other. Past a hole in its way, the far skin gets its own half |
+| `--stringers-per-bay N` | 0 | Stiffeners along the span on both skins, spaced evenly in each bay between neighbouring rib crossings, each from rib to rib. In-line ones join into one. 0 is none. They must stay at least 3 mm apart. Not sliced or printed |
+| `--stringer-direction DIR` | span | `span` runs stringers straight along the span; `ribs` runs them parallel to each set of ribs, halfway between its ribs at 1 per bay, so the two sets cross in the middle of each diamond. More crossings mean more short openings in the skin |
+| `--stringer-position WHERE` | bay | Stringers along the span only. `bay` centres them between neighbouring rib crossings; `intersection` puts them in line with the crossings, centred on each diamond between ribs |
+| `--stringer-height MM` | 2 | How far each stringer reaches in from the skin, 0.5 to 20. They are left out where the two skins' stringers would meet |
+| `--stringer-zigzag` | off | Stringers weave from side to side like the spar seams, all in step. The zigzag never leans past `--rib-overhang-limit`: parallel to the ribs it gets only what the ribs' lean leaves, and at 45 degree ribs with the default limit it is refused |
+| `--stringer-zigzag-width MM` | 2 | Side-to-side width of that zigzag, 0.6 up to the gap between stringers |
 | `--seam-zigzag PART` | 0.25 | Tube seams weave side to side by this part of the hole width, so they cannot unzip. Up to 0.5. The two seams of a hole weave a quarter wave apart. 0 keeps them straight |
 | `--top-layers N` | 3 | 0 leaves the ends open. Close upward-facing ends with N layers of the same single line: the first runs skin to skin, then +45 and -45 degrees in turn. Holes stay open. 3 and 4 have been sliced, not printed. Use the slicer's layer height |
 | `--bottom-layers N` | 3 | Solid bottom layers the slicer will print. The last one is filled by the line itself, with a small loose patch at the wing's edge, so the slicer starts every later layer at that edge. Without it a start can ride along a rib and hop half way round the loop, which prints as a one-layer gap. The 3MF stores N. If the file is imported as geometry, or is an STL, set N in the slicer by hand. 0 turns this off |
@@ -47,6 +54,8 @@ A 225 mm panel takes roughly 25 to 45 seconds to convert. `inspect` takes a few 
 | `--preview` | off | Save a PNG with the rib layout and three nozzle paths |
 | `--no-tie` | off | Refuse a panel that splits into pieces instead of tying it together |
 | `--force` | off | Replace an existing output file |
+
+`docs/presets.md` has ready configurations, from featherweight to maximum strength, each with its converter options. Suggest one when the user asks for a lighter or stronger wing.
 
 ## Reading the result
 

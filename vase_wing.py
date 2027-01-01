@@ -6,7 +6,7 @@
 # name = "Vase Wing"
 # description = "Turns a solid wing panel, standing on end, into one that prints in spiral vase mode with ribs and spar tubes."
 # author = "f16v1per"
-# version = "0.5.0"
+# version = "0.5.1"
 # type = "slicing-pipeline"
 # ///
 """Vase Wing: print an ordinary solid wing panel in spiral vase mode.
@@ -38,8 +38,15 @@ DEFAULTS = {
     "slit_width": 0.02,       # mm. The two lines of a rib sit this far apart
     "rib_strip": 2.0,         # mm of rib kept along the skin beside the lightening holes
     "hole_shape": "straight", # edge of each lightening hole: straight (45 degrees), arc or parabola. The upper side never leans past rib_overhang_limit
+    "rib_return_coefficient": 0.5, # straight holes: how quickly a rib returns to the skin after a crossing. Edge angle = this x 90 degrees: 0.5 = 45, 1 = at once, 0 = never (solid ribs)
     "contact_length": 3.0,    # mm along the span, around each crossing, where the ribs stay full depth
     "one_sided_ribs": False,  # each rib grows from one skin and reaches across to the other, instead of two halves meeting in the middle
+    "stringers_per_bay": 0,   # straight stiffeners along the span on both skins, in each gap between the lines where ribs cross. 0 = none
+    "stringer_height": 2.0,   # mm each stringer reaches in from the skin
+    "stringer_direction": "span", # span: straight along the span. ribs: parallel to each set of ribs, so the two sets of stringers cross in the middle of each diamond
+    "stringer_position": "bay", # bay: centred between neighbouring rib crossings. intersection: in line with the crossings, centred on each diamond between ribs
+    "stringer_zigzag": False, # stringers weave from side to side like the spar seams, instead of running straight
+    "stringer_zigzag_width": 2.0, # mm from one side of the zigzag to the other
     "rib_overhang_limit": 45.0, # degrees from vertical that a rib may lean out as it grows: the upper edge of each opening, and ribs growing out of the skin. Above 0, up to 90 = no limit
     "seam_zigzag": 0.25,      # tube seams sweep side to side by this part of the hole width, up to 0.5. 0 keeps them straight
     "stagger_crossings": True, # keep rib crossings off a shared layer, which prints as a weak line around the wing
@@ -53,6 +60,8 @@ SHORT_BRIDGE = 6.0        # mm a rib between the skin and a hole may span over a
 MAX_STAGGER = 0.15        # most that the second rib spacing is widened, as a part of it
 MAX_ZIGZAG = 0.5          # widest zigzag of a seam, as a part of the hole width: it then swings a quarter of the width each way
 MAX_ANGLE = 60.0          # steeper ribs would overhang too far from one layer to the next
+MAX_STRINGERS = 10        # most stringers in one gap between ribs
+MIN_STRINGER_GAP = 3.0    # mm along the chord between stringers, or the skin between them could not be printed
 
 
 class Refuse(Exception):
@@ -239,6 +248,32 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
     # mm a rib may grow per mm of height. 45 degrees gives exactly 1. 90 lets it reach any depth at once: a large number
     # rather than infinity, which would turn the height left before a hole, 0 at the hole itself, into nan
     rib_rate = 1e6 if overhang >= 90 else round(math.tan(math.radians(overhang)), 12)
+    back = float(cfg["rib_return_coefficient"])
+    if not 0 <= back <= 1:
+        raise Refuse("rib_return_coefficient must be 0 to 1. 0.5 gives 45 degree edges, 1 returns to the skin at once.")
+    back_rate = 1e6 if back >= 1 else round(math.tan(math.radians(back * 90)), 12)   # mm of depth lost per mm of height
+    try:
+        stringers, stringer_h = float(cfg["stringers_per_bay"]), float(cfg["stringer_height"])
+    except (TypeError, ValueError):
+        raise Refuse("stringers_per_bay and stringer_height must be numbers.")
+    if stringers != int(stringers) or not 0 <= stringers <= MAX_STRINGERS:
+        raise Refuse(f"stringers_per_bay must be a whole number from 0 to {MAX_STRINGERS}.")
+    stringers = int(stringers)
+    if stringers and not 0.5 <= stringer_h <= 20:
+        raise Refuse("stringer_height must be 0.5 to 20 mm.")
+    stringer_zig, stringer_zw = bool(cfg["stringer_zigzag"]), float(cfg["stringer_zigzag_width"])
+    on_crossings = str(cfg["stringer_position"]).strip().lower()
+    if on_crossings not in ("bay", "intersection"):
+        raise Refuse("stringer_position must be bay or intersection.")
+    on_crossings = on_crossings == "intersection"
+    along_ribs = str(cfg["stringer_direction"]).strip().lower()
+    if along_ribs not in ("span", "ribs"):
+        raise Refuse("stringer_direction must be span or ribs.")
+    along_ribs = along_ribs == "ribs"
+    if stringers and stringer_zig and not 0.6 <= stringer_zw <= 20:
+        raise Refuse("stringer_zigzag_width must be 0.6 to 20 mm. A narrower zigzag would not cross the gap between the lines.")
+    if stringers and not sets:
+        raise Refuse("stringers_per_bay needs at least one set of ribs, whose spacing sets the gaps the stringers divide.")
     if float(cfg["seam_zigzag"]) > MAX_ZIGZAG:
         note.append(f"seam_zigzag {float(cfg['seam_zigzag']):g} is more than the largest, {MAX_ZIGZAG:g}, so {MAX_ZIGZAG:g} was used.")
     gap = lw * 1.55                                 # solid left between slits: room for two overlapping lines
@@ -526,7 +561,7 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
         if u <= 0 or w <= 0:
             return 0.0
         if shape == "straight":
-            return u                                  # 45 degrees, which the strip then flattens into a trapezoid
+            return u * back_rate                      # 45 degrees at 0.5, which the strip then flattens into a trapezoid
         if s <= 0:
             return 0.0
         v = max(0.0, w - u)                           # height from the midpoint between crossings
@@ -537,8 +572,10 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
         r = (w * w + s * s) / (2 * s)                 # the circle through both ends of the opening and its deepest point
         return math.sqrt(r * r - v * v) - (r - s)
 
-    def rib(xf, opened, i_from=0, i_to=n):
+    def rib(xf, opened, i_from=0, i_to=n, depth=None):
+        """depth: a stringer, which reaches this far in from each skin and no further. Returns whether any of it was kept."""
         ids_[0] += 1
+        sided, kept = one_sided and depth is None, False
         rows = {}                                     # layer: x, both skins, both full lengths, and which ends rest on a hole
         for i in range(i_from, i_to):
             x = xf(zs[i])
@@ -548,12 +585,12 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                     y0, y1 = c[0][0], c[-1][1]
                     mid = (y0 + y1) / 2
                     # one-sided: the lower half runs on to the far skin, or to the first hole in its way
-                    top = c[0][1] - gap if one_sided else min(mid - gap / 2, c[0][1] - gap)
+                    top = c[0][1] - gap if sided else min(mid - gap / 2, c[0][1] - gap)
                     free_top = top
                     for a in column(near[i], x):
                         if a[1] > y0:
                             top = min(top, a[0])
-                    bot = max(top + gap if one_sided else mid + gap / 2, c[-1][0] + gap)
+                    bot = max(top + gap if sided else mid + gap / 2, c[-1][0] + gap)
                     free = free_top, bot
                     for a in column(near_up[i], x):
                         if a[0] < y1:
@@ -565,7 +602,7 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                         if a[0] < y1:
                             bot = max(bot, a[1])
                     nl, nu = max(0.0, top - y0), max(0.0, y1 - bot)
-                    if one_sided and len(c) == 1 and top >= free_top - 0.01:
+                    if sided and len(c) == 1 and top >= free_top - 0.01:
                         nu = 0.0                      # it reached the far skin: no upper half
                     for p in starts[i]:               # a layer that starts on a rib rides along it and skips a part of the wing
                         if abs(p.x - x) < 1.5 * lw:
@@ -574,7 +611,7 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
         at = {i: opened(zs[i]) for i in rows}
         for e in (0, 1):
             cut = {i: hole_cut(at[i], rows[i][2][e] - stub) for i in rows}
-            if shape != "straight" or rib_rate < 1:   # the upper edge of an opening is an overhang: keep it to rib_overhang_limit
+            if shape != "straight" or rib_rate < back_rate:   # the upper edge of an opening is an overhang: keep it to rib_overhang_limit
                 for i in range(i_to - 2, i_from - 1, -1):
                     if i in cut and i + 1 in cut:
                         cut[i] = min(cut[i], cut[i + 1] + dz[i + 1] * rib_rate)
@@ -589,13 +626,17 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                 if i in rows:
                     x, skin, full, on = rows[i]
                     d = min(full[e], max(stub, full[e] - min(cut[i], ahead[i] * rib_rate)))
+                    if depth is not None:             # a stringer that would meet the other skin's, or a hole, is left out there
+                        d, on = (depth if full[e] >= depth else 0.0), (False, False)
                     # a short rib that ends on a hole is held at both ends, so it may start at once.
                     # Any other grows no faster than rib_overhang_limit, and so does every rib where rib_start_z begins them
                     if (i > i_from or i_from > 0) and not (on[e] and d <= SHORT_BRIDGE and (i_from == 0 or zs[i] - zs[i_from] >= d / rib_rate)):
                         d = min(d, last + dz[i] * rib_rate)
                     if d > 0.25:
                         ribs[i].append((ids_[0] if e == 0 else -ids_[0], x, skin[e], d))
+                        kept = True
                 last = d
+        return kept
 
     span = zs[-1]
     for s, (lean, p) in enumerate(sets):
@@ -617,6 +658,113 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
         reach = [0.0, lean * span]
         for k in range(math.floor((x_min - max(reach)) / p), math.ceil((x_max - min(reach)) / p) + 1):
             make(k * p)
+    # stringers along the span ("span"): each from the rib below to the rib above. A diamond between two ribs of each set
+    # has crossings at its middle and at both sides. "bay" divides each half of it evenly, so stringers sit between
+    # neighbouring crossings. "intersection" divides the whole diamond, so one stringer lines up with the crossings above and
+    # below. Stringers in line from one diamond to the next (equal spacings give this) are joined into one where they meet
+    stringer_ids = set()
+    if stringers:
+        zw = stringer_zw if stringer_zig else 0.0
+        # the zigzag leans like the seams, 42 degrees, but no further than rib_overhang_limit leaves after the stringer's own lean
+        own = max(abs(t) for t, _ in sets) if along_ribs else 0.0
+        zig_slope = min(0.9, rib_rate - own)
+        if zw and zig_slope < 0.1:
+            raise Refuse(f"stringer_zigzag has no room to lean: ribs at {math.degrees(math.atan(own)):.0f} degrees already use the "
+                         f"rib_overhang_limit of {overhang:g} degrees. Raise rib_overhang_limit, use smaller rib angles, or turn off stringer_zigzag.")
+        half = zw / zig_slope if zw else 1.0          # mm of height per sweep
+
+        def wave(z):                                  # in step on every stringer, so neighbours never close up
+            return zw * (abs((z / half) % 2 - 1) - 0.5) if zw else 0.0
+        zig_note = (f", weaving {zw:g} mm side to side" + (f" and leaning at most {math.degrees(math.atan(zig_slope)):.0f} degrees more than the stringer, "
+                    "to keep within rib_overhang_limit" if zig_slope < 0.9 else "")) if zw else ""
+
+    if stringers and along_ribs:
+        # parallel to each set of ribs, evenly spaced between neighbouring ribs of that set. With one per gap, the stringers of
+        # one set cross the other set's ribs halfway between crossings, and the two sets of stringers cross in each diamond's middle
+        apart_ = [p / (stringers + 1) for _, p in sets]
+        every = min(apart_)
+        if every < MIN_STRINGER_GAP:
+            raise Refuse(f"With {stringers} stringers per bay, they would be {every:.1f} mm apart along the chord. "
+                         f"Use fewer stringers_per_bay, or a larger rib spacing, to keep them at least {MIN_STRINGER_GAP:g} mm apart.")
+        if stringer_zig and stringer_zw > every:
+            raise Refuse(f"stringer_zigzag_width ({stringer_zw:g} mm) must be no more than the gap between stringers, {every:.1f} mm here.")
+        for (lean, p), step in zip(sets, apart_):
+            reach = [0.0, lean * zs[-1]]
+            for k in range(math.floor((x_min - max(reach)) / p) - 1, math.ceil((x_max - min(reach)) / p) + 1):
+                for j in range(stringers):
+                    c = k * p + (j + 1) * step
+                    if rib(lambda z, c=c, lean=lean: c + lean * z + wave(z), lambda z: None, rib_from, rib_to, stringer_h):
+                        stringer_ids.add(ids_[0])
+        if on_crossings:
+            note.append("stringer_position applies only to stringers along the span, so it was not used.")
+        note.append(f"{len(stringer_ids)} stringers parallel to the ribs, {stringer_h:g} mm high on each skin, {stringers} between neighbouring "
+                    f"ribs of each set, " + " and ".join(dict.fromkeys(f"{q:.1f}" for q in apart_)) + f" mm apart along the chord{zig_note}. "
+                    "Where one meets a rib or another stringer, the skin has a short opening like the one at each rib crossing.")
+    elif stringers:
+        crossing = len(sets) == 2 and abs(sets[0][0] - sets[1][0]) > 0.05
+        width = min(p for _, p in sets) if crossing else sets[0][1]       # across a diamond at its widest, or between parallel ribs
+        gap_ = width / 2 if crossing and not on_crossings else width      # what the stringers divide evenly
+        every = gap_ / (stringers + 1)
+        if every < MIN_STRINGER_GAP:
+            raise Refuse(f"With {stringers} stringers per bay, they would be {every:.1f} mm apart along the chord. "
+                         f"Use fewer stringers_per_bay, or a larger rib spacing, to keep them at least {MIN_STRINGER_GAP:g} mm apart.")
+        if stringer_zig and stringer_zw > every:
+            raise Refuse(f"stringer_zigzag_width ({stringer_zw:g} mm) must be no more than the gap between stringers, {every:.1f} mm here.")
+        z_lo, z_hi = zs[rib_from], zs[rib_to - 1]
+        offsets = [(j + 1) * every - gap_ / 2 for j in range(stringers)]             # about the middle of each gap
+        if crossing and not on_crossings:             # both halves of the diamond, never its middle
+            offsets = [side * gap_ / 2 + u for side in (-1, 1) for u in offsets]
+        runs = []                                     # (x, first layer, layer after the last)
+        if crossing:
+            (t1, p1), (t2, p2) = sets
+            slope = max(min(abs(t1), abs(t2)), 0.1)
+
+            def inside(x, t, p, a):                   # heights where x lies between ribs a and a + 1 of a set
+                if abs(t) < 1e-9:
+                    return (-1e9, 1e9) if a * p <= x <= (a + 1) * p else (1, 0)
+                lo, hi = (x - (a + 1) * p) / t, (x - a * p) / t
+                return (lo, hi) if lo < hi else (hi, lo)
+            reach1 = [0.0, t1 * zs[-1]]
+            for a in range(math.floor((x_min - max(reach1)) / p1) - 1, math.ceil((x_max - min(reach1)) / p1) + 2):
+                # centre of bay (a, b): x - t1 z = (a + 0.5) p1 and x - t2 z = (b + 0.5) p2
+                bs = [((a + 0.5) * p1 + (t1 - t2) * z) / p2 - 0.5 for z in (z_lo - width, z_hi + width)]
+                for b in range(math.floor(min(bs)), math.ceil(max(bs)) + 1):
+                    zc = ((b + 0.5) * p2 - (a + 0.5) * p1) / (t1 - t2)
+                    xc = (a + 0.5) * p1 + t1 * zc
+                    if not x_min - width < xc < x_max + width:
+                        continue
+                    for u in offsets:
+                        x = round(xc + u, 6)
+                        (l1, h1), (l2, h2) = inside(x, t1, p1, a), inside(x, t2, p2, b)
+                        z0, z1 = max(l1, l2, z_lo) - zw / slope, min(h1, h2, z_hi) + zw / slope
+                        best, cur = None, None        # the longest stretch of layers where the weaving line stays in the bay
+                        for i in range(int(np.searchsorted(zs, z0)), int(np.searchsorted(zs, z1, side="right"))):
+                            if not rib_from <= i < rib_to:
+                                continue
+                            w = x + wave(zs[i])
+                            if 0 <= (w - t1 * zs[i]) / p1 - a <= 1 and 0 <= (w - t2 * zs[i]) / p2 - b <= 1:
+                                cur = [cur[0], i + 1] if cur and cur[1] == i else [i, i + 1]
+                                if best is None or cur[1] - cur[0] > best[1] - best[0]:
+                                    best = list(cur)
+                        if best and zs[best[1] - 1] - zs[best[0]] > 1.0:
+                            runs.append((x, best[0], best[1]))
+        else:                                         # no bays, only strips between parallel ribs: straight along the span
+            for k in range(math.floor(x_min / width) - 1, math.ceil(x_max / width) + 1):
+                runs += [(round(k * width + width / 2 + u, 6), rib_from, rib_to) for u in offsets]
+        runs.sort()
+        joined_ = []
+        for x, i0, i1 in runs:
+            if joined_ and joined_[-1][0] == x and zs[i0] - zs[joined_[-1][2] - 1] <= zw + 1.5 * float(dz.max()):
+                joined_[-1][2] = max(joined_[-1][2], i1)
+            else:
+                joined_.append([x, i0, i1])
+        for x, i0, i1 in joined_:
+            if i1 - i0 > 1 and rib(lambda z, x=x: x + wave(z), lambda z: None, i0, i1, stringer_h):
+                stringer_ids.add(ids_[0])
+        note.append(f"{len(stringer_ids)} stringer lengths, {stringer_h:g} mm high on each skin, " + ("in line with the rib crossings, " if crossing and on_crossings else "between the rib crossings, " if crossing else "")
+                    + (("centred on each diamond between ribs" if crossing and on_crossings else "centred in each bay") if stringers == 1 else
+                       f"{stringers} {'across each diamond between ribs' if crossing and on_crossings else 'in each bay'}, {every:.1f} mm apart") + f"{zig_note}. Where one meets a rib, the skin has a short opening like the one at each rib crossing.")
+
     if split:                                         # carry the walls and floor where the wing splits
         i_from = int(np.searchsorted(zs, zs[split] - 11))
         for g0, g1 in gaps:
@@ -795,7 +943,7 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
             caps[i] = [q for k, q in used if k in own]
             used = [t for t in used if t[0] not in own]
         for k, q in used:
-            slits.setdefault(("rib", k), []).append((i, (q.bounds[0] + q.bounds[2]) / 2, q.bounds[1], q.bounds[3]))
+            slits.setdefault(("stringer" if abs(k) in stringer_ids else "rib", k), []).append((i, (q.bounds[0] + q.bounds[2]) / 2, q.bounds[1], q.bounds[3]))
         if island and i == last_solid:                 # an ordinary solid layer to the slicer, so two pieces are fine
             caps[i].append(island[1])
             out.append(unary_union(parts(g.difference(island[1]), 0.5)))
@@ -897,7 +1045,7 @@ if orca is not None:
                 cfg = dict(DEFAULTS)
             if not _on(cfg["enabled"]):
                 return orca.ExecutionResult.success("Vase Wing: disabled")
-            for k in ("bridge_islands", "lightening_holes", "stagger_crossings", "one_sided_ribs"):
+            for k in ("bridge_islands", "lightening_holes", "stagger_crossings", "one_sided_ribs", "stringer_zigzag"):
                 cfg[k] = _on(cfg[k])
             try:
                 if not _on(ctx.config_value("spiral_mode")):

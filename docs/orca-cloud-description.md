@@ -23,8 +23,15 @@ Under **Plugin Configuration**, at the bottom of the **Others** tab, click **Con
 | `rib_strip` | 2 | Rib kept along the skin beside those openings, in mm. Larger is heavier |
 | `hole_shape` | straight | Shape of each opening: straight, arc or parabola. The upper side never leans past rib_overhang_limit |
 | `rib_overhang_limit` | 45 | How far a rib may lean out as it grows, in degrees from vertical. 90 means no limit |
+| `rib_return_coefficient` | 0.5 | Straight holes: the edge leans at this x 90 degrees, so 0.5 is 45 and 1 returns to the skin at once |
 | `contact_length` | 3 | Height around each crossing, in mm, where the ribs stay full depth |
 | `one_sided_ribs` | false | Each rib grows from one skin and reaches across to touch the other |
+| `stringers_per_bay` | 0 | Stiffeners along the span on both skins, in each bay between rib crossings. 0 is none. Not sliced or printed yet |
+| `stringer_direction` | span | span: straight along the span. ribs: parallel to each set of ribs, crossing in the middle of each diamond |
+| `stringer_position` | bay | Along the span only. bay: centred between the rib crossings. intersection: in line with them |
+| `stringer_height` | 2 | How far each stringer reaches in from the skin, in mm |
+| `stringer_zigzag` | false | Stringers weave from side to side like the spar seams |
+| `stringer_zigzag_width` | 2 | Side-to-side width of that zigzag, in mm |
 | `slit_width` | 0.02 | Gap between the two lines of a rib, in mm. Smaller puts them closer together |
 | `seam_zigzag` | 0.25 | How far spar hole seams weave from side to side, as a part of the hole's width, up to 0.5. The two seams of a hole weave a quarter wave apart. 0 is straight |
 | `stagger_crossings` | true | Keeps ribs from all crossing on one layer, which can print as a weak line. It widens the second spacing by up to 15% when both are equal. false keeps them equal |

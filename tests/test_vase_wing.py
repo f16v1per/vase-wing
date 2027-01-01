@@ -4,6 +4,7 @@
 # ///
 """Converts a small generated wing and checks the result. Run: uv run tests/test_vase_wing.py"""
 import json
+import math
 import subprocess
 import sys
 import tempfile
@@ -115,6 +116,182 @@ def test_rib_shape_options(_):
             plan(**bad)
         except vc.core.Refuse:
             pass
+        else:
+            raise AssertionError(f"{bad} was accepted")
+
+
+def test_stringers(_):
+    """Stringers run straight along the span on both skins, stringer_height deep. "bay" centres them between neighbouring
+    crossings, "intersection" in line with the crossings. In line from one diamond to the next, they join into one."""
+    m, lh = wing(), 0.2
+    zs = (np.arange(150) + 0.5) * lh
+    S = vc.section(m, zs)
+
+    def plan(**kw):
+        rec = {}
+        _, notes = vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "rib_spacing_1": 25, "rib_spacing_2": 25, "stagger_crossings": False, **kw}, rec)
+        return rec, notes, {k: v for (kind, k), v in rec["slits"].items() if kind == "stringer"}
+
+    _, _, none = plan()
+    assert not none
+    for where, per_bay, height, p2, joined in (("bay", 1, 2.0, 25, True), ("bay", 2, 3.0, 25, True), ("bay", 1, 2.0, 30, None),
+                                               ("intersection", 1, 2.0, 25, True), ("intersection", 2, 2.0, 25, False)):
+        rec, notes, st = plan(stringers_per_bay=per_bay, stringer_height=height, rib_spacing_2=p2, stringer_position=where)
+        # each diamond is 25 mm wide at its middle, the smaller spacing, with crossings at its middle and both sides
+        if where == "bay":                            # each half of the diamond divided evenly
+            want = [side * 6.25 + (j + 1) * 12.5 / (per_bay + 1) - 6.25 for side in (-1, 1) for j in range(per_bay)]
+        else:
+            want = [(j + 1) * 25 / (per_bay + 1) - 12.5 for j in range(per_bay)]
+        assert any(k > 0 for k in st) and any(k < 0 for k in st), st.keys()
+        checked, full_depth = 0, 0
+        for rows in st.values():
+            assert len({round(r[1], 6) for r in rows}) == 1   # straight along the span
+            deepest = max(b - a - 1 for *_, a, b in rows)
+            assert deepest < height + 1e-6
+            full_depth += deepest > height - 1e-6     # short pieces, and ones cut short beside a hole, may never get there
+            for i, x, _, _ in rows:                   # ribs run along x = k * 25 + z and x = k * p2 - z
+                u, v = (x - zs[i]) / 25, (x + zs[i]) / p2
+                if 0.02 < u % 1 < 0.98 and 0.02 < v % 1 < 0.98:
+                    a, b = math.floor(u), math.floor(v)
+                    zc = ((b + 0.5) * p2 - (a + 0.5) * 25) / 2
+                    xc = (a + 0.5) * 25 + zc
+                    assert min(abs(x - xc - w) for w in want) < 1e-6, (x, xc, want)
+                    checked += 1
+        assert checked > 500, checked
+        assert full_depth > 0.8 * len(st), (full_depth, len(st))
+        longest = max(len(v) for v in st.values())
+        if joined is not None:                        # unequal spacings may still bring stringers in line by chance
+            assert (longest > 140) == joined, (where, per_bay, p2, longest)
+        assert any(n.startswith(f"{len(st) // 2} stringer lengths, {height:g} mm high") for n in notes), notes
+        solid, _ = vc.build(m, rec, zs, vc.core.DEFAULTS["slit_width"])
+        assert not vc.check(solid, lh, 0.42, 0.004, rec["loose"])[2]
+    for bad in ({"stringers_per_bay": 1, "stringer_position": "middle"}, {"stringers_per_bay": 1.5}, {"stringers_per_bay": -1}, {"stringers_per_bay": 11}, {"stringers_per_bay": 1, "stringer_height": 0.2},
+                {"stringers_per_bay": 4, "rib_spacing_1": 10, "rib_spacing_2": 10}, {"stringers_per_bay": 1, "rib_spacing_1": 0, "rib_spacing_2": 0}):
+        try:
+            plan(**bad)
+        except vc.core.Refuse as e:
+            assert "stringer" in str(e), e
+        else:
+            raise AssertionError(f"{bad} was accepted")
+
+
+def test_stringers_parallel_to_ribs(_):
+    """stringer_direction ribs: stringers lean with each set, halfway between its ribs, so the two sets cross in the middle of
+    each diamond. A zigzag leans no further than rib_overhang_limit leaves after the ribs' own lean, and is refused without room."""
+    m, lh = wing(), 0.2
+    zs = (np.arange(150) + 0.5) * lh
+    S = vc.section(m, zs)
+    base = {**vc.core.DEFAULTS, "rib_spacing_1": 25, "rib_spacing_2": 25, "stagger_crossings": False,
+            "stringers_per_bay": 1, "stringer_direction": "ribs"}
+
+    def plan(**kw):
+        rec = {}
+        _, notes = vc.core.plan(S, zs, 0.42, {**base, **kw}, rec)
+        return rec, notes, {k: v for (kind, k), v in rec["slits"].items() if kind == "stringer"}
+
+    for angle, zig in ((45, False), (30, True)):
+        rec, notes, st = plan(rib_angle_1=angle, rib_angle_2=-angle, stringer_zigzag=zig)
+        lean = math.tan(math.radians(angle))
+        leans = set()
+        for rows in st.values():
+            at = {r[0]: r[1] for r in rows}
+            steps = [abs(at[i] - at[i - 1]) for i in at if i - 1 in at]
+            assert max(steps) <= lh + 1e-6, max(steps)                 # within the default 45 degree limit
+            half = 2.0 / (1 - lean)                   # the zigzag leans what the 45 degree limit leaves: 1 - tan(30)
+            wave = lambda z: 2.0 * (abs((z / half) % 2 - 1) - 0.5) if zig else 0.0
+            # on its line, halfway between neighbouring ribs of its set, plus the zigzag, for one of the two sets
+            off = {sign: max(abs((x - sign * lean * zs[i] - wave(zs[i])) % 25 - 12.5) for i, x in at.items()) for sign in (1, -1)}
+            sign = min(off, key=off.get)
+            assert off[sign] < 1e-6, off
+            leans.add(sign)
+        assert leans == {1, -1}, leans                # both sets
+        assert any("stringers parallel to the ribs" in n for n in notes), notes
+        assert zig == any("leaning at most 23 degrees" in n for n in notes), notes
+        solid, _ = vc.build(m, rec, zs, vc.core.DEFAULTS["slit_width"])
+        assert not vc.check(solid, lh, 0.42, 0.004, rec["loose"])[2]
+    for bad in ({"stringer_zigzag": True}, {"stringer_direction": "chord"}):
+        try:
+            plan(**bad)
+        except vc.core.Refuse as e:
+            assert "stringer" in str(e), e
+        else:
+            raise AssertionError(f"{bad} was accepted")
+
+
+def test_presets_are_complete(_):
+    """Every preset in docs/presets.md is a full plugin configuration: each setting, no stale ones, the right kind of value."""
+    import re
+    text = (ROOT / "docs" / "presets.md").read_text(encoding="utf-8")
+    blocks = [json.loads(b) for b in re.findall(r"```json\n(.*?)```", text, re.S)]
+    assert len(blocks) >= 7, len(blocks)
+    for cfg in blocks:
+        assert set(cfg) == set(vc.core.DEFAULTS), set(cfg) ^ set(vc.core.DEFAULTS)
+        for k, v in cfg.items():
+            d = vc.core.DEFAULTS[k]
+            assert type(v) is type(d) or (isinstance(d, (int, float)) and not isinstance(d, bool) and type(v) in (int, float)), (k, v)
+
+
+def test_rib_return_coefficient(_):
+    """rib_return_coefficient sets the edge of straight holes to coefficient x 90 degrees. 0.5 is the old 45 degrees."""
+    m, lh = wing(), 0.2
+    zs = (np.arange(150) + 0.5) * lh
+    S = vc.section(m, zs)
+
+    def plan(**kw):
+        rec = {}
+        vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "rib_spacing_1": 25, "rib_spacing_2": 25, **kw}, rec)
+        ribs = {k: v for (kind, k), v in rec["slits"].items() if kind == "rib"}
+        return rec, ribs, sum(b - a - 1 for v in ribs.values() for _, _, a, b in v)
+
+    _, default, mid = plan()
+    _, same, _ = plan(rib_return_coefficient=0.5)
+    assert same == default
+    _, _, gentle = plan(rib_return_coefficient=0.25)
+    rec, _, sharp = plan(rib_return_coefficient=1)
+    _, _, square = plan(rib_return_coefficient=1, rib_overhang_limit=90)
+    assert gentle > mid > sharp > square, (gentle, mid, sharp, square)
+    solid, _ = vc.build(m, rec, zs, vc.core.DEFAULTS["slit_width"])
+    assert not vc.check(solid, lh, 0.42, 0.004, rec["loose"])[2]
+    for bad in (-0.1, 1.5):
+        try:
+            plan(rib_return_coefficient=bad)
+        except vc.core.Refuse as e:
+            assert "rib_return_coefficient" in str(e), e
+        else:
+            raise AssertionError(f"{bad} was accepted")
+
+
+def test_stringer_zigzag(_):
+    """With stringer_zigzag, stringers weave side to side by stringer_zigzag_width, in step, and each layer stays one line."""
+    m, lh = wing(), 0.2
+    zs = (np.arange(150) + 0.5) * lh
+    S = vc.section(m, zs)
+    base = {**vc.core.DEFAULTS, "rib_spacing_1": 25, "rib_spacing_2": 25, "stagger_crossings": False, "stringers_per_bay": 1}
+    for width in (1.0, 3.0):
+        rec = {}
+        _, notes = vc.core.plan(S, zs, 0.42, {**base, "stringer_zigzag": True, "stringer_zigzag_width": width}, rec)
+        st = {k: v for (kind, k), v in rec["slits"].items() if kind == "stringer"}
+        long = [v for v in st.values() if len(v) > 60]
+        assert long, {k: len(v) for k, v in st.items()}
+        full = 0
+        for rows in long:
+            at = {r[0]: r[1] for r in rows}
+            xs = np.array(list(at.values()))
+            assert np.ptp(xs) <= width + 1e-6, (np.ptp(xs), width)
+            full += np.ptp(xs) >= width - 0.9 * lh    # layers may miss the very peak, and a peak beside a seam is left out
+            steps = [abs(at[i] - at[i - 1]) for i in at if i - 1 in at]
+            assert max(steps) <= 0.9 * lh + 1e-6, max(steps)        # leans no more than the seams
+        assert full >= len(long) / 2, (full, len(long))
+        phase = {round(float(np.mean([r[1] for r in v if r[0] == 100])) % 12.5, 3) for v in long if any(r[0] == 100 for r in v)}
+        assert len(phase) == 1, phase                 # in step: every stringer sits at the same place in its sweep
+        assert any(f"weaving {width:g} mm" in n for n in notes), notes
+        solid, _ = vc.build(m, rec, zs, vc.core.DEFAULTS["slit_width"])
+        assert not vc.check(solid, lh, 0.42, 0.004, rec["loose"])[2]
+    for bad in ({"stringer_zigzag_width": 0.3}, {"stringer_zigzag_width": 13}):
+        try:
+            vc.core.plan(S, zs, 0.42, {**base, "stringer_zigzag": True, **bad})
+        except vc.core.Refuse as e:
+            assert "stringer_zigzag_width" in str(e), e
         else:
             raise AssertionError(f"{bad} was accepted")
 
