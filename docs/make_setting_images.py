@@ -29,6 +29,7 @@ import vase_convert as vc  # noqa: E402
 core = vc.core
 OUT = ROOT / "docs" / "settings"
 WING_C, SKIN_C, RIB_C, SEAM_C, HOLE_C, MARK_C = "#e4e4e4", "#5a5a5a", "#e07b39", "#1f6fb4", "#cfe3f5", "#c0392b"
+STRINGER_C = "#2e8b57"
 DPI = 100
 
 
@@ -133,9 +134,9 @@ def layout(name, title, rec, zs, marks=False, note=None):
         ii = sorted(xs)
         ax.plot([xs[i] for i in ii], [zs[i] for i in ii], ".", ms=1.2, color=RIB_C)
     for (kind, k), rows in rec["slits"].items():
-        if kind in ("join", "web"):
+        if kind in ("join", "web", "stringer"):
             rows = sorted(rows)
-            ax.plot([r[1] for r in rows], [zs[r[0]] for r in rows], ".", ms=1, color=SEAM_C)
+            ax.plot([r[1] for r in rows], [zs[r[0]] for r in rows], ".", ms=1, color=STRINGER_C if kind == "stringer" else SEAM_C)
     if marks:                                         # crossings, and the heights they fall on
         hz = []
         A = [r for r in R if r[2] > 0]
@@ -362,6 +363,15 @@ def pictures():
     pair("seam_zigzag", (0, 0.5), lambda n, t, r, z, lw: seams(n, t, r, z), fmt=lambda v: f"{v:g}")
     pair("stagger_crossings", (False, True), lambda n, t, r, z, lw: layout(n, t, r, z, marks=True),
          fmt=lambda v: "on" if v else "off")
+
+    pair("stringers_per_bay", (1, 3), lambda n, t, r, z, lw: layout(n, t, r, z, note="green: stringers   orange: ribs   blue: spar seams"),
+         fmt=lambda v: f"{v}")
+
+    def stringer_layer(n, t, rec, zs, lw):
+        i = int(np.argmin(abs(zs - 40)))
+        layers_at(n, t, rec, zs, lw, [i], [f"layer at {zs[i]:.1f} mm"], zoom=(44, 76, -9, 9),
+                  note="Each stringer is a slit from the skin: the line runs in along one side and back out along the other")
+    pair("stringer_height", (1, 4), stringer_layer, fmt=lambda v: f"{v:g} mm", stringers_per_bay=1)
 
     def tops(n, t, rec, zs, lw):
         top = len(zs) - 1

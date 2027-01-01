@@ -25,6 +25,8 @@ Under **Plugin Configuration**, at the bottom of the **Others** tab, click **Con
 | `rib_overhang_limit` | 45 | How far a rib may lean out as it grows, in degrees from vertical. 90 means no limit |
 | `contact_length` | 3 | Height around each crossing, in mm, where the ribs stay full depth |
 | `one_sided_ribs` | false | Each rib grows from one skin and reaches across to touch the other |
+| `stringers_per_bay` | 0 | Straight stiffeners along the span on both skins, in each gap between ribs. 0 is none. Not sliced or printed yet |
+| `stringer_height` | 2 | How far each stringer reaches in from the skin, in mm |
 | `slit_width` | 0.02 | Gap between the two lines of a rib, in mm. Smaller puts them closer together |
 | `seam_zigzag` | 0.25 | How far spar hole seams weave from side to side, as a part of the hole's width, up to 0.5. The two seams of a hole weave a quarter wave apart. 0 is straight |
 | `stagger_crossings` | true | Keeps ribs from all crossing on one layer, which can print as a weak line. It widens the second spacing by up to 15% when both are equal. false keeps them equal |

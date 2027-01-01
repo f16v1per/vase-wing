@@ -21,6 +21,8 @@ The defaults sliced correctly. They have not been tested for strength. See [What
 | [Contact length](#contact-length) | `contact_length` | `--contact-length` | 3 mm | 0 mm | 50 mm |
 | [Rib overhang limit](#rib-overhang-limit) | `rib_overhang_limit` | `--rib-overhang-limit` | 45° | More than 0° | 90° (no limit) |
 | [One-sided ribs](#one-sided-ribs) | `one_sided_ribs` | `--one-sided-ribs` | Off | Off | On |
+| [Stringers per bay](#stringers-per-bay) | `stringers_per_bay` | `--stringers-per-bay` | 0 (none) | 0 | 10, and at least 3 mm apart |
+| [Stringer height](#stringer-height) | `stringer_height` | `--stringer-height` | 2 mm | 0.5 mm | 20 mm |
 | [Slit width](#slit-width) | `slit_width` | `--slit` | 0.02 mm in the plugin, 0.11 mm in the converter | 0.02 mm | 0.3 mm |
 | [Seam zigzag](#seam-zigzag) | `seam_zigzag` | `--seam-zigzag` | 0.25 | 0 (straight) | 0.5 |
 | [Stagger crossings](#stagger-crossings) | `stagger_crossings` | `--no-stagger` turns it off | On | Off | On |
@@ -41,7 +43,7 @@ There are four kinds of picture:
 
 | Picture | What you see |
 |---|---|
-| **Side view** | The whole panel seen from the side, as it stands on the bed. Orange: ribs. Blue: the seams that join the spar holes (light blue) to the skin |
+| **Side view** | The whole panel seen from the side, as it stands on the bed. Orange: ribs. Green: stringers. Blue: the seams that join the spar holes (light blue) to the skin |
 | **Rib profile** | One rib, seen square on, between two crossings. Grey: the two skins. Orange: the printed rib, including the line that wraps round the end of each slit. White: open. The lower skin is on the left, the upper skin on the right, and print height goes up |
 | **Nozzle path** | A small part of one layer from above, to scale. Grey: the model. Orange: the printed line. Blue: the centre of the nozzle path |
 | **Layers** | Whole layers from above, with the nozzle path in blue |
@@ -186,6 +188,42 @@ Normally each rib is two halves, one from each skin, that meet in the middle. On
 |---|---|
 | ![Rib profile with two halves](settings/one_sided_ribs-small.png) | ![Rib profile of a one-sided rib](settings/one_sided_ribs-large.png) |
 | Two halves meet in the middle | One rib from the lower skin, touching the upper skin at each crossing |
+
+---
+
+## Stringers
+
+Stringers are short stiffeners that run straight along the span on the inside of both skins, between the ribs. They help keep the skin from bowing between widely spaced ribs, and they cross the heights where ribs cross. Each is a slit from the skin, like a rib that stops `stringer_height` in. They are not cut where a spar hole, a seam, or the start of the layer is in the way, or where the wing is too thin for the stringers on both skins to stay apart. After such a gap they grow back at `rib_overhang_limit`.
+
+Where a stringer crosses a rib, the skin has a short opening a few layers high, the same as where two ribs cross.
+
+Stringers have been checked by the planner only. They have not been sliced or printed.
+
+### Stringers per bay
+
+How many stringers go in each gap between the ribs, measured along the chord. With an even X, the ribs cross on lines every half rib spacing along the chord. Stringers divide each gap between those lines evenly, and never run through a crossing. At 35 mm rib spacing with `--no-stagger` and 1 stringer per bay, the stringers are 17.5 mm apart, each 8.75 mm from the nearest line of crossings. With a single set of ribs, the gap is the whole rib spacing. If the second spacing is staggered, the average gap is used. Stringers need at least one set of ribs, and must stay at least 3 mm apart.
+
+| Plugin | Converter | Default |
+|---|---|---|
+| `stringers_per_bay` | `--stringers-per-bay` | 0 (none) |
+
+| 1 | 3 |
+|---|---|
+| ![Side view with one stringer per bay](settings/stringers_per_bay-small.png) | ![Side view with three stringers per bay](settings/stringers_per_bay-large.png) |
+| The ribs are staggered, as by default, so the average gap between them is used: 18.7 mm, with one stringer in each | Three in each 18.7 mm gap, 4.7 mm apart |
+
+### Stringer height
+
+How far each stringer reaches in from the skin, in mm. 2 mm matches the default rib strip.
+
+| Plugin | Converter | Default |
+|---|---|---|
+| `stringer_height` | `--stringer-height` | 2 mm |
+
+| Small: 1 mm | Large: 4 mm |
+|---|---|
+| ![Layer with 1 mm stringers](settings/stringer_height-small.png) | ![Layer with 4 mm stringers](settings/stringer_height-large.png) |
+| Short stringers from both skins, with 1 stringer per bay | Deeper stringers. The one nearest the trailing edge is left out, because the wing there is too thin for the stringers on both skins to stay apart |
 
 ---
 

@@ -119,6 +119,43 @@ def test_rib_shape_options(_):
             raise AssertionError(f"{bad} was accepted")
 
 
+def test_stringers(_):
+    """Stringers run straight along the span on both skins, stringer_height deep, between the lines where ribs cross."""
+    m, lh = wing(), 0.2
+    zs = (np.arange(150) + 0.5) * lh
+    S = vc.section(m, zs)
+
+    def plan(**kw):
+        rec = {}
+        _, notes = vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "rib_spacing_1": 25, "rib_spacing_2": 25, "stagger_crossings": False, **kw}, rec)
+        return rec, notes, {k: v for (kind, k), v in rec["slits"].items() if kind == "stringer"}
+
+    _, _, none = plan()
+    assert not none
+    for per_bay, height in ((1, 2.0), (2, 3.0)):
+        rec, notes, st = plan(stringers_per_bay=per_bay, stringer_height=height)
+        every = 25 / 2 / (per_bay + 1)                # an even X: rib crossings line up every 12.5 mm along the chord
+        assert any(k > 0 for k in st) and any(k < 0 for k in st), st.keys()
+        for rows in st.values():
+            xs = {round(r[1], 6) for r in rows}
+            assert len(xs) == 1, xs                   # straight along the span
+            k = next(iter(xs)) / every
+            assert abs(k - round(k)) < 1e-6 and round(k) % (per_bay + 1), k
+            assert abs(max(b - a - 1 for *_, a, b in rows) - height) < 1e-6
+        assert sum(len(v) for v in st.values()) > 10 * 150, "stringers should run most of the span"
+        assert any(n.startswith(f"{len(st) // 2} stringers, {height:g} mm high") for n in notes), notes
+        solid, _ = vc.build(m, rec, zs, vc.core.DEFAULTS["slit_width"])
+        assert not vc.check(solid, lh, 0.42, 0.004, rec["loose"])[2]
+    for bad in ({"stringers_per_bay": 1.5}, {"stringers_per_bay": -1}, {"stringers_per_bay": 11}, {"stringers_per_bay": 1, "stringer_height": 0.2},
+                {"stringers_per_bay": 4, "rib_spacing_1": 10, "rib_spacing_2": 10}, {"stringers_per_bay": 1, "rib_spacing_1": 0, "rib_spacing_2": 0}):
+        try:
+            plan(**bad)
+        except vc.core.Refuse as e:
+            assert "stringer" in str(e), e
+        else:
+            raise AssertionError(f"{bad} was accepted")
+
+
 def test_rib_overhang_limit_sets_growth(_):
     """Ribs grow by layer height x tan(rib_overhang_limit) per layer. The holes start above the bed, so their seams grow out
     of the skin first: that code once overwrote the rate, and the ribs grew far too slowly to meet at the crossings."""
