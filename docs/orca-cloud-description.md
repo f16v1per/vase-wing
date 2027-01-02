@@ -29,7 +29,7 @@ Under **Plugin Configuration**, at the bottom of the **Others** tab, click **Con
 | `rib_strip` | 2 | Rib kept along the skin beside those openings, in mm. Larger is heavier |
 | `hole_shape` | straight | Shape of each opening: straight, arc or parabola. The upper side never leans past rib_overhang_limit |
 | `rib_overhang_limit` | 45 | How far a rib may lean out as it grows, in degrees from vertical. 90 means no limit |
-| `rib_return_coefficient` | 0.5 | Straight holes: the edge leans at this x 90 degrees, so 0.5 is 45 and 1 returns to the skin at once |
+| `rib_return_coefficient` | 0.5 | How quickly a rib returns to the skin: a straight edge leans at this x 90 degrees, so 0.5 is 45 and 1 returns at once. Arc and parabola holes are squeezed or stretched by the same amount |
 | `contact_length` | 3 | Height around each crossing, in mm, where the ribs stay full depth |
 | `one_sided_ribs` | false | Each rib grows from one skin and reaches across to touch the other |
 | `stringers_per_bay` | 0 | Stiffeners along the span on both skins, in each bay between rib crossings. 0 is none. Not sliced or printed yet |

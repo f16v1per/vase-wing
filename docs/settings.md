@@ -158,7 +158,9 @@ Shape of the lightening holes. `straight` cuts 45° edges, which the strip flatt
 
 ### Rib return coefficient
 
-How quickly a rib returns to the skin after each crossing, for `straight` holes. The edge of the hole leans at the coefficient × 90° from the span: 0.5 is the usual 45°. At 1 the rib stays full depth for the contact length, then turns straight back to the rib strip, like a column at each crossing. Lower values leave the rib deeper for longer, and 0 gives solid ribs. The upper side of each hole still keeps to the [rib overhang limit](#rib-overhang-limit), so at 1 only the lower side gets the sharp turn unless the limit is raised to 90°. Arc and parabola holes keep their own curves.
+How quickly a rib returns to the skin after each crossing. For `straight` holes, the edge of the hole leans at the coefficient × 90° from the span: 0.5 is the usual 45°. At 1 the rib stays full depth for the contact length, then turns straight back to the rib strip, like a column at each crossing. Lower values leave the rib deeper for longer, and 0 gives solid ribs. The upper side of each hole still keeps to the [rib overhang limit](#rib-overhang-limit), so at 1 only the lower side gets the sharp turn unless the limit is raised to 90°.
+
+Arc and parabola holes are squeezed or stretched along the span by the same factor as a straight edge. At 0.5 the curve is drawn as in [hole shape](#hole-shape), reaching the rib strip halfway between crossings. Above 0.5 it reaches the strip sooner and runs along it to the middle, which makes a longer opening. Below 0.5 it is cut off at the middle before reaching the strip, so the ribs stay deeper, and 0 gives solid ribs. The first pictures below show straight holes, the second arc holes.
 
 | Plugin | Converter | Default | Min | Max |
 |---|---|---|---|---|
@@ -168,6 +170,13 @@ How quickly a rib returns to the skin after each crossing, for `straight` holes.
 |---|---|---|
 | ![Rib profile with a coefficient of 0.25](settings/rib_return_coefficient-small.png) | ![Rib profile with a coefficient of 1](settings/rib_return_coefficient-large.png) | ![Rib profile with a coefficient of 1 and no overhang limit](settings/rib_return_coefficient-nolimit.png) |
 | A narrow diamond: the rib stays deep for most of the way | A column at each crossing, then a sharp turn back to the strip. The upper side still closes at 45° | A square-cornered hole. Above 45° has not been printed |
+
+With arc holes:
+
+| Small: 0.25, arc | Default: 0.5, arc | Large: 0.8, arc |
+|---|---|---|
+| ![Rib profile with arc holes and a coefficient of 0.25](settings/rib_return_coefficient-arc-small.png) | ![Rib profile with arc holes and a coefficient of 0.5](settings/hole_shape-arc.png) | ![Rib profile with arc holes and a coefficient of 0.8](settings/rib_return_coefficient-arc-large.png) |
+| The arc stops short of the strip: a narrow opening, and the rib stays deep | The arc as drawn, reaching the strip halfway between crossings | The lower side curves to the strip quickly and runs along it. The upper side still closes at 45° |
 
 Not sliced or printed.
 

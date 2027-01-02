@@ -498,7 +498,7 @@ def main():
     q.add_argument("--rib-strip", type=float, default=2.0, metavar="MM", help="rib kept along the skin beside the lightening holes")
     q.add_argument("--solid-ribs", action="store_true", help="no lightening holes")
     q.add_argument("--hole-shape", choices=["straight", "arc", "parabola"], default="straight", help="edge of the lightening holes; the upper side never leans past --rib-overhang-limit")
-    q.add_argument("--rib-return-coefficient", type=float, default=0.5, metavar="C", help="straight holes: edge angle is C x 90 degrees, so 0.5 is 45 and 1 returns to the skin at once; the upper side still keeps to --rib-overhang-limit")
+    q.add_argument("--rib-return-coefficient", type=float, default=0.5, metavar="C", help="how quickly a rib returns to the skin: a straight edge leans at C x 90 degrees, so 0.5 is 45 and 1 returns at once; arc and parabola holes are squeezed or stretched by the same amount; the upper side still keeps to --rib-overhang-limit")
     q.add_argument("--rib-overhang-limit", type=float, default=45.0, metavar="DEG", help="degrees from vertical that a rib may lean out as it grows; 90 means no limit")
     q.add_argument("--contact-length", type=float, default=3.0, metavar="MM", help="height around each crossing where the ribs stay full depth")
     q.add_argument("--one-sided-ribs", action="store_true", help="each rib grows from one skin and reaches across to the other")
