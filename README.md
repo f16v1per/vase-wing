@@ -14,15 +14,15 @@ You model an ordinary solid wing. Vase Wing cuts thin slits into it, so the sing
 
 ## Which one do I use?
 
-| | OrcaSlicer plugin | Converter script |
-|---|---|---|
-| File | `vase_wing.py` | `vase_convert.py`, which also needs `vase_wing.py` beside it |
-| Works with | OrcaSlicer only | Bambu Studio and OrcaSlicer |
-| How it works | Converts the wing each time you slice. Change the ribs in the slicer | Run one command. It writes a new 3MF to open in the slicer |
-| Install | Inside OrcaSlicer | One free program, `uv` |
-| **Guide** | [**Plugin guide**](docs/plugin-guide.md) | [**Converter guide**](docs/converter-guide.md) |
+| | OrcaSlicer plugin | Converter script | Website |
+|---|---|---|---|
+| File | `vase_wing.py` | `vase_convert.py`, which also needs `vase_wing.py` beside it | [f16v1per.github.io/vase-wing](https://f16v1per.github.io/vase-wing/) |
+| Works with | OrcaSlicer only | Bambu Studio and OrcaSlicer | Bambu Studio and OrcaSlicer |
+| How it works | Converts the wing each time you slice. Change the ribs in the slicer | Run one command. It writes a new 3MF to open in the slicer | Open the wing in a browser, change the settings while watching a preview, and download a new 3MF or STL. The wing stays on your computer |
+| Install | Inside OrcaSlicer | One free program, `uv` | Nothing |
+| **Guide** | [**Plugin guide**](docs/plugin-guide.md) | [**Converter guide**](docs/converter-guide.md) | The help beside each setting |
 
-**Using Bambu Studio?** It has no plugins, so use the converter. Do not use both on the same wing.
+**Using Bambu Studio?** It has no plugins, so use the converter or the website. Do not use both on the same wing.
 
 ## Configuration
 
@@ -146,6 +146,8 @@ It is not made for fuselages. A wing that splits into pieces near its end, such 
 
 **Version 0.5.3, return coefficient for arc and parabola holes:** `rib_return_coefficient` now squeezes or stretches curved holes as well as straight ones. Checked with the automatic tests on one generated wing. At the default, 0.5, the output is the same as 0.5.2. It has not been sliced or printed. The converter also keeps a part that already stands on end the way it came in, where it used to put the larger end on the bed. Turning a converted part over in the slicer printed its filled bottom layer as a false top.
 
+**Website:** a rewrite of the planner and converter in Rust, run in the browser as WebAssembly, with manifold doing the cut. On eight real wings it gives the same outcome as the converter: it converts the same three, within 1% of the same weight, and refuses the same five for the same reasons, though the count of failing layers can differ by a few. The three files it made open in the converter's own reader, which finds every layer one line. The page was tested in Node, not in a browser. Nothing from it has been sliced or printed. The buttons under the preset copy the settings as a converter command or as the OrcaSlicer plugin's settings, and Paste reads either back.
+
 Development was on Windows. The automatic tests also run on Linux. Strength has not been tested.
 
 ## Files
@@ -158,6 +160,8 @@ Development was on Windows. The automatic tests also run on Linux. Strength has 
 | `docs/` | The two guides, the [configuration guide](docs/settings.md), their pictures, and the icon |
 | `docs/make_setting_images.py` | Draws the pictures in the configuration guide from the planner. Run it again after changing the planner |
 | `tests/` | Automatic checks, run on every push |
+| `engine/` | The Rust planner and converter behind the website, built to WebAssembly |
+| `web/` | The website. GitHub Pages builds `engine/` and publishes it on every push to main |
 
 ## Related
 
