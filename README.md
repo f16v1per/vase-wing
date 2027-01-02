@@ -81,7 +81,7 @@ For the plugin, click **Configure** at the bottom of the **Others** tab. For the
 | Rib kept along the skin beside the openings, in mm | `rib_strip` | `--rib-strip` | 2 |
 | Shape of the openings: `straight`, `arc` or `parabola`. The upper side never leans past the overhang limit | `hole_shape` | `--hole-shape` | straight |
 | How far a rib may lean out as it grows, in degrees from vertical, up to 90 for no limit: the upper side of each opening, and ribs growing out of the skin | `rib_overhang_limit` | `--rib-overhang-limit` | 45 |
-| How quickly a rib returns to the skin after a crossing, for straight holes: the edge leans at this × 90°, so 0.5 is 45° and 1 is at once | `rib_return_coefficient` | `--rib-return-coefficient` | 0.5 |
+| How quickly a rib returns to the skin after a crossing: a straight edge leans at this × 90°, so 0.5 is 45° and 1 is at once. Arc and parabola holes are squeezed or stretched by the same amount | `rib_return_coefficient` | `--rib-return-coefficient` | 0.5 |
 | Height around each crossing where the ribs stay full depth, in mm | `contact_length` | `--contact-length` | 3 |
 | Each rib grows from one skin and reaches across to the other, instead of two halves meeting in the middle | `one_sided_ribs` | `--one-sided-ribs` | Off |
 | Stringers: stiffeners along the span on both skins, in each bay between neighbouring rib crossings. 0 is none | `stringers_per_bay` | `--stringers-per-bay` | 0 |
@@ -143,6 +143,8 @@ It is not made for fuselages. A wing that splits into pieces near its end, such 
 **Version 0.5.1, stringers, stringers parallel to the ribs, and the rib return coefficient:** checked with the automatic tests and the converter on one generated wing. With the new settings at their defaults, stringers off and a coefficient of 0.5, the output is the same as 0.5.0. It has not been sliced or printed.
 
 **Version 0.5.2, seam side:** the spar holes and pockets can open through the bottom or top skin, found from the camber. Checked with the automatic tests on one generated cambered wing. With the default, nearest, the output is the same as 0.5.1, apart from a new note naming the skin. It has not been sliced or printed.
+
+**Version 0.5.3, return coefficient for arc and parabola holes:** `rib_return_coefficient` now squeezes or stretches curved holes as well as straight ones. Checked with the automatic tests on one generated wing. At the default, 0.5, the output is the same as 0.5.2. It has not been sliced or printed. The converter also keeps a part that already stands on end the way it came in, where it used to put the larger end on the bed. Turning a converted part over in the slicer printed its filled bottom layer as a false top.
 
 Development was on Windows. The automatic tests also run on Linux. Strength has not been tested.
 

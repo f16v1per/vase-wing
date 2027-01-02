@@ -48,7 +48,7 @@ Look at three things in the answer:
 |---|---|
 | `"ok"` | `true` |
 | `"size_mm"` | The size of your wing in millimetres |
-| `"suggested_up"` | The direction in your model that will point up in the print. If it is wrong, add `--up` in the next step |
+| `"suggested_up"` | The direction in your model that will point up in the print. A model that already stands on end keeps the way it came in. If it is wrong, add `--up` in the next step |
 
 ## 5. Convert it
 

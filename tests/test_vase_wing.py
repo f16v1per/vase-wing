@@ -261,6 +261,32 @@ def test_rib_return_coefficient(_):
             raise AssertionError(f"{bad} was accepted")
 
 
+def test_rib_return_coefficient_curves(_):
+    """rib_return_coefficient squeezes or stretches arc and parabola holes too. 0.5 keeps the curve as drawn, 0 gives solid ribs."""
+    m, lh = wing(), 0.2
+    zs = (np.arange(150) + 0.5) * lh
+    S = vc.section(m, zs)
+
+    def plan(**kw):
+        rec = {}
+        vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "rib_spacing_1": 25, "rib_spacing_2": 25, **kw}, rec)
+        ribs = {k: v for (kind, k), v in rec["slits"].items() if kind == "rib"}
+        return rec, ribs, sum(b - a - 1 for v in ribs.values() for _, _, a, b in v)
+
+    _, _, solid_ribs = plan(lightening_holes=False)
+    for shape in ("arc", "parabola"):
+        _, default, mid = plan(hole_shape=shape)
+        _, same, _ = plan(hole_shape=shape, rib_return_coefficient=0.5)
+        assert same == default, shape
+        _, _, none = plan(hole_shape=shape, rib_return_coefficient=0)
+        _, _, gentle = plan(hole_shape=shape, rib_return_coefficient=0.25)
+        rec, _, sharp = plan(hole_shape=shape, rib_return_coefficient=0.8, rib_overhang_limit=90)
+        assert none == solid_ribs, (shape, none, solid_ribs)
+        assert none > gentle > mid > sharp, (shape, none, gentle, mid, sharp)
+        solid, _ = vc.build(m, rec, zs, vc.core.DEFAULTS["slit_width"])
+        assert not vc.check(solid, lh, 0.42, 0.004, rec["loose"])[2], shape
+
+
 def test_stringer_zigzag(_):
     """With stringer_zigzag, stringers weave side to side by stringer_zigzag_width, in step, and each layer stays one line."""
     m, lh = wing(), 0.2
@@ -535,6 +561,22 @@ def test_convert_rib_height_range(tmp):
     assert code == 0 and any(n.startswith("Ribs only from 8.1 mm to 19.9 mm") for n in res["notes"]), res
     code, res = run("convert", src, "-o", tmp / "bad.3mf", "--up", "z", "--rib-start-z", 20, "--rib-end-z", 8)
     assert code == 2 and "--rib-start-z" in res["try"] and not (tmp / "bad.3mf").exists(), res
+
+
+def test_keeps_incoming_orientation(_):
+    """A part that stands on end stays the way it came, even with its larger end on top. One lying down is stood up,
+    larger end on the bed."""
+    m = wing(span=60.0)
+    m.vertices[:, :2] *= (0.7 + 0.3 * m.vertices[:, 2] / 60.0)[:, None]   # larger end on top
+    up, why = vc.find_up(m)
+    assert up == "z" and "as it came in" in why, (up, why)
+    flat = m.copy()
+    flat.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0]))   # span along x
+    up, why = vc.find_up(flat)
+    assert up in ("x", "-x") and "larger end" in why, (up, why)
+    s, _ = vc.stand(flat, up)
+    lo, hi = (vc.section(s, [z])[0].area for z in (1.0, s.extents[2] - 1.0))
+    assert lo > hi, (lo, hi)
 
 
 def test_refuses_lying_down(tmp):

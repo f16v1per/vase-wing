@@ -167,7 +167,8 @@ def stand(m, up):
 
 
 def find_up(m):
-    """Best direction to point up, with the reason: along the span, with the end that starts in one piece on the bed."""
+    """Best direction to point up, with the reason: along the span. A part that already stands on end stays as it came,
+    since that is how its user means to print it. One lying down stands with the end that starts in one piece on the bed."""
     ends = {}
     for a in np.argsort(m.extents)[1:]:               # never the thinnest direction
         s, _ = stand(m, "xyz"[a])
@@ -175,6 +176,8 @@ def find_up(m):
         A = [q.area for q in section(s, [0.03 * h, 0.5 * h, 0.97 * h])]
         ends["xyz"[a]] = min(A[0], A[2]) / max(max(A), 1e-9)
     up = max(ends, key=ends.get)                      # across the chord a wing tapers to nothing, along the span it does not
+    if up == "z":
+        return "z", "standing on end as it came in, so kept that way up. --up=-z turns it over"
     s, _ = stand(m, up)
     h = s.extents[2]
     zs = np.linspace(0.1, h - 0.1, 160)
@@ -490,7 +493,7 @@ def main():
     q = sub.add_parser("convert", help="make the vase-mode solid and check every layer")
     q.add_argument("input")
     q.add_argument("-o", "--output", help=".3mf or .stl (default: <input>_vase.3mf)")
-    q.add_argument("--up", choices=["auto", *DIRS], default="auto", help="direction of the CAD model that points up in the print; write --up=-x for negatives")
+    q.add_argument("--up", choices=["auto", *DIRS], default="auto", help="direction of the CAD model that points up in the print; write --up=-x for negatives. auto keeps a part that already stands on end the way it came in, and stands one lying down along its span, larger end on the bed")
     q.add_argument("--rib-spacing", type=float, nargs="+", default=[35.0], metavar="MM", help="along the chord; one value for both sets, or two")
     q.add_argument("--rib-angle", type=float, nargs="+", default=[45.0, -45.0], metavar="DEG", help="from the span; one value makes a single set")
     q.add_argument("--rib-start-z", type=float, default=0.0, metavar="MM", help="height above the bed where the ribs begin, growing out of the skin at 45 degrees; 0 is the bed")
@@ -498,7 +501,7 @@ def main():
     q.add_argument("--rib-strip", type=float, default=2.0, metavar="MM", help="rib kept along the skin beside the lightening holes")
     q.add_argument("--solid-ribs", action="store_true", help="no lightening holes")
     q.add_argument("--hole-shape", choices=["straight", "arc", "parabola"], default="straight", help="edge of the lightening holes; the upper side never leans past --rib-overhang-limit")
-    q.add_argument("--rib-return-coefficient", type=float, default=0.5, metavar="C", help="straight holes: edge angle is C x 90 degrees, so 0.5 is 45 and 1 returns to the skin at once; the upper side still keeps to --rib-overhang-limit")
+    q.add_argument("--rib-return-coefficient", type=float, default=0.5, metavar="C", help="how quickly a rib returns to the skin: a straight edge leans at C x 90 degrees, so 0.5 is 45 and 1 returns at once; arc and parabola holes are squeezed or stretched by the same amount; the upper side still keeps to --rib-overhang-limit")
     q.add_argument("--rib-overhang-limit", type=float, default=45.0, metavar="DEG", help="degrees from vertical that a rib may lean out as it grows; 90 means no limit")
     q.add_argument("--contact-length", type=float, default=3.0, metavar="MM", help="height around each crossing where the ribs stay full depth")
     q.add_argument("--one-sided-ribs", action="store_true", help="each rib grows from one skin and reaches across to the other")

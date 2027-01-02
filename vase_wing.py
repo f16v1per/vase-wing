@@ -6,7 +6,7 @@
 # name = "Vase Wing"
 # description = "Turns a solid wing panel, standing on end, into one that prints in spiral vase mode with ribs and spar tubes."
 # author = "f16v1per"
-# version = "0.5.2"
+# version = "0.5.3"
 # type = "slicing-pipeline"
 # ///
 """Vase Wing: print an ordinary solid wing panel in spiral vase mode.
@@ -38,7 +38,7 @@ DEFAULTS = {
     "slit_width": 0.02,       # mm. The two lines of a rib sit this far apart
     "rib_strip": 2.0,         # mm of rib kept along the skin beside the lightening holes
     "hole_shape": "straight", # edge of each lightening hole: straight (45 degrees), arc or parabola. The upper side never leans past rib_overhang_limit
-    "rib_return_coefficient": 0.5, # straight holes: how quickly a rib returns to the skin after a crossing. Edge angle = this x 90 degrees: 0.5 = 45, 1 = at once, 0 = never (solid ribs)
+    "rib_return_coefficient": 0.5, # how quickly a rib returns to the skin after a crossing. Straight edge angle = this x 90 degrees: 0.5 = 45, 1 = at once, 0 = never (solid ribs). Curves are squeezed or stretched by the same amount
     "contact_length": 3.0,    # mm along the span, around each crossing, where the ribs stay full depth
     "one_sided_ribs": False,  # each rib grows from one skin and reaches across to the other, instead of two halves meeting in the middle
     "stringers_per_bay": 0,   # straight stiffeners along the span on both skins, in each gap between the lines where ribs cross. 0 = none
@@ -621,7 +621,10 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
             return 0.0
         if shape == "straight":
             return u * back_rate                      # 45 degrees at 0.5, which the strip then flattens into a trapezoid
-        if s <= 0:
+        # Curves advance along their own shape back_rate times as fast: 1 at 0.5, the curve as drawn. Faster, they reach
+        # the strip early and run along it; slower, they stop short of it at the midpoint; 0 never leaves full depth
+        u = min(w, u * back_rate)
+        if s <= 0 or u <= 0:
             return 0.0
         v = max(0.0, w - u)                           # height from the midpoint between crossings
         if shape == "parabola":

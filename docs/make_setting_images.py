@@ -356,6 +356,9 @@ def pictures():
     pair("rib_return_coefficient", (0.25, 1), prof, fmt=lambda v: f"{v:g}")
     P["rib_return_coefficient-nolimit"] = lambda: profile("rib_return_coefficient-nolimit", "rib_return_coefficient = 1, no overhang limit",
                                                           *plan(rib_return_coefficient=1, rib_overhang_limit=90))
+    for c, tag in ((0.25, "small"), (0.8, "large")):
+        P[f"rib_return_coefficient-arc-{tag}"] = (lambda c, n: lambda: profile(n, f"rib_return_coefficient = {c:g}, arc",
+                                                                               *plan(rib_return_coefficient=c, hole_shape="arc")))(c, f"rib_return_coefficient-arc-{tag}")
     pair("rib_overhang_limit", (25, 90), prof, fmt=lambda v: f"{v:g} degrees, arc", hole_shape="arc")
     pair("one_sided_ribs", (False, True), prof, fmt=lambda v: "on" if v else "off")
     noz = lambda n, t, r, z, lw: nozzle(n, t, r, z, lw)
