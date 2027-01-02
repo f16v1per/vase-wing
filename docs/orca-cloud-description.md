@@ -1,5 +1,9 @@
 **Print solid wing models in spiral vase mode.** Vase Wing cuts thin slits into each layer, so the single vase line also draws crossing ribs, joins spar holes and pockets to the skin, and closes the top. Your model file is not changed.
 
+## New in 0.5.3
+
+**The return coefficient now shapes arc and parabola holes too.** `rib_return_coefficient` used to change only straight holes. Now it also squeezes or stretches the curved ones. Above 0.5 the curve reaches the rib strip sooner, which makes longer openings and lighter ribs. Below 0.5 it stops short of the strip and the ribs stay deeper. The default, 0.5, gives the same curves as before. Checked with the automatic tests, not sliced or printed yet.
+
 ## New in 0.5.2
 
 **Choose which skin the spar seams come out of.** Each spar hole is joined to the outside by a thin seam, which shows as a line along the span. Set `seam_side` to `bottom` to keep it on the underside, or `top`. Vase Wing finds the top itself, from the wing's camber. Symmetric sections, like most tails, have no top or bottom, so they keep the default, `nearest`. Checked with the automatic tests, not sliced or printed yet.
