@@ -6,7 +6,7 @@
 # name = "Vase Wing"
 # description = "Turns a solid wing panel, standing on end, into one that prints in spiral vase mode with ribs and spar tubes."
 # author = "f16v1per"
-# version = "0.5.3"
+# version = "0.6.0"
 # type = "slicing-pipeline"
 # ///
 """Vase Wing: print an ordinary solid wing panel in spiral vase mode.
@@ -30,8 +30,8 @@ DEFAULTS = {
     "enabled": True,
     "rib_angle_1": 45.0,      # degrees from vertical, leaning toward one edge. 0 runs straight along the span
     "rib_angle_2": -45.0,     # degrees from vertical, second set of ribs
-    "rib_spacing_1": 35.0,    # mm between ribs of the first set, measured along the chord. The gap square to the ribs is this times cos(angle). 0 turns the set off
-    "rib_spacing_2": 35.0,    # mm between ribs of the second set. stagger_crossings widens it by up to 15% if both sets are equal
+    "rib_spacing_1": 50.0,    # mm between ribs of the first set, measured along the chord. The gap square to the ribs is this times cos(angle). 0 turns the set off
+    "rib_spacing_2": 50.0,    # mm between ribs of the second set. stagger_crossings widens it by up to 15% if both sets are equal
     "rib_start_z": 0.0,       # mm above the bed where the ribs begin. They grow out of the skin at rib_overhang_limit from there. 0 = from the bed
     "rib_end_z": 0.0,         # mm above the bed where the ribs stop. 0 = to the top
     "lightening_holes": True, # leave ribs open between crossings
@@ -41,16 +41,16 @@ DEFAULTS = {
     "rib_return_coefficient": 0.5, # how quickly a rib returns to the skin after a crossing. Straight edge angle = this x 90 degrees: 0.5 = 45, 1 = at once, 0 = never (solid ribs). Curves are squeezed or stretched by the same amount
     "contact_length": 3.0,    # mm along the span, around each crossing, where the ribs stay full depth
     "one_sided_ribs": False,  # each rib grows from one skin and reaches across to the other, instead of two halves meeting in the middle
-    "stringers_per_bay": 0,   # straight stiffeners along the span on both skins, in each gap between the lines where ribs cross. 0 = none
-    "stringer_height": 2.0,   # mm each stringer reaches in from the skin
+    "stringers_per_bay": 1,   # straight stiffeners along the span on both skins, in each gap between the lines where ribs cross. 0 = none
+    "stringer_height": 1.5,   # mm each stringer reaches in from the skin
     "stringer_direction": "span", # span: straight along the span. ribs: parallel to each set of ribs, so the two sets of stringers cross in the middle of each diamond
-    "stringer_position": "bay", # bay: centred between neighbouring rib crossings. intersection: in line with the crossings, centred on each diamond between ribs
+    "stringer_position": "intersection", # bay: centred between neighbouring rib crossings. intersection: in line with the crossings, centred on each diamond between ribs
     "stringer_zigzag": False, # stringers weave from side to side like the spar seams, instead of running straight
     "stringer_zigzag_width": 2.0, # mm from one side of the zigzag to the other
-    "rib_overhang_limit": 45.0, # degrees from vertical that a rib may lean out as it grows: the upper edge of each opening, and ribs growing out of the skin. Above 0, up to 90 = no limit
+    "rib_overhang_limit": 65.0, # degrees from vertical that a rib may lean out as it grows: the upper edge of each opening, and ribs growing out of the skin. Above 0, up to 90 = no limit
     "seam_zigzag": 0.25,      # tube seams sweep side to side by this part of the hole width, up to 0.5. 0 keeps them straight
     "seam_side": "nearest",   # skin that spar holes and pockets open through: nearest (the skin they sit closest to), bottom or top. Top is the side the camber bulges toward. One-sided ribs grow from the same skin
-    "stagger_crossings": True, # keep rib crossings off a shared layer, which prints as a weak line around the wing
+    "stagger_crossings": False, # keep rib crossings off a shared layer, which prints as a weak line around the wing
     "top_layers": 3,          # layers that close upward-facing ends, 0 = open. The same single line snakes from skin to skin
     "bottom_layers": 3,       # solid bottom layers. In OrcaSlicer the slicer's own setting is used. The last one is filled so that every layer above starts at the wing's edge, clear of the ribs. 0 = leave it
     "bridge_islands": True,   # tie a wing that splits into pieces together with a double line you cut off later
@@ -60,7 +60,7 @@ MAX_BRIDGE = 10.0         # mm a tie or wall may span over air
 SHORT_BRIDGE = 6.0        # mm a rib between the skin and a hole may span over air
 MAX_STAGGER = 0.15        # most that the second rib spacing is widened, as a part of it
 MAX_ZIGZAG = 0.5          # widest zigzag of a seam, as a part of the hole width: it then swings a quarter of the width each way
-MAX_ANGLE = 60.0          # steeper ribs would overhang too far from one layer to the next
+MAX_ANGLE = 89.0          # near 90 a rib shifts many mm from one layer to the next: whether that prints is left to the user
 MAX_STRINGERS = 10        # most stringers in one gap between ribs
 MIN_STRINGER_GAP = 3.0    # mm along the chord between stringers, or the skin between them could not be printed
 MIN_CAMBER = 0.005        # mean camber, as a part of the chord, below which a section counts as symmetric: it has no top or bottom
@@ -757,7 +757,7 @@ def _plan(S, zs, lw, cfg, turn, rec=None):
                     c = k * p + (j + 1) * step
                     if rib(lambda z, c=c, lean=lean: c + lean * z + wave(z), lambda z: None, rib_from, rib_to, stringer_h):
                         stringer_ids.add(ids_[0])
-        if on_crossings:
+        if on_crossings != (DEFAULTS["stringer_position"] == "intersection"):   # a position other than the default was asked for
             note.append("stringer_position applies only to stringers along the span, so it was not used.")
         note.append(f"{len(stringer_ids)} stringers parallel to the ribs, {stringer_h:g} mm high on each skin, {stringers} between neighbouring "
                     f"ribs of each set, " + " and ".join(dict.fromkeys(f"{q:.1f}" for q in apart_)) + f" mm apart along the chord{zig_note}. "

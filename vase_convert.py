@@ -350,7 +350,7 @@ def advice(text):
     if "rib_start_z" in t:
         return "Use --rib-start-z and --rib-end-z heights within the print, with the end above the start. 0 means the bed and the top."
     if "rib_angle" in t:
-        return "Use --rib-angle values from -60 to 60."
+        return "Use --rib-angle values from -89 to 89."
     if "no room to lean" in t:
         return "Raise --rib-overhang-limit, use smaller --rib-angle values, or leave out --stringer-zigzag."
     if "stringer" in t:
@@ -394,6 +394,23 @@ def inspect(a):
             "looks_like_wing": wing, "solid_fraction_mid_span": round(mid.area / core.fill(mid).area, 2)}
 
 
+def config(a):
+    """The planner's settings from the convert command's options."""
+    sp = a.rib_spacing * 2 if len(a.rib_spacing) == 1 else a.rib_spacing
+    ang = a.rib_angle if len(a.rib_angle) == 2 else a.rib_angle * 2
+    if len(a.rib_angle) == 1:
+        sp = [sp[0], 0]                               # one angle means one set of ribs
+    return {**core.DEFAULTS, "rib_spacing_1": sp[0], "rib_spacing_2": sp[1], "rib_angle_1": ang[0], "rib_angle_2": ang[1],
+            "rib_start_z": a.rib_start_z, "rib_end_z": a.rib_end_z,
+            "slit_width": a.slit, "rib_strip": a.rib_strip, "lightening_holes": not a.solid_ribs, "bridge_islands": not a.no_tie,
+            "top_layers": a.top_layers, "bottom_layers": a.bottom_layers, "seam_zigzag": a.seam_zigzag, "stagger_crossings": a.stagger and not a.no_stagger,
+            "hole_shape": a.hole_shape, "contact_length": a.contact_length, "one_sided_ribs": a.one_sided_ribs,
+            "rib_overhang_limit": a.rib_overhang_limit, "stringers_per_bay": a.stringers_per_bay, "stringer_height": a.stringer_height,
+            "stringer_zigzag": a.stringer_zigzag, "stringer_zigzag_width": a.stringer_zigzag_width,
+            "rib_return_coefficient": a.rib_return_coefficient, "stringer_position": a.stringer_position,
+            "stringer_direction": a.stringer_direction, "seam_side": a.seam_side}
+
+
 def convert(a):
     t0 = time.time()
     if len(a.rib_spacing) > 2 or len(a.rib_angle) > 2:
@@ -415,19 +432,7 @@ def convert(a):
     m0 = load(src)
     up, why = (a.up, "chosen by the caller") if a.up != "auto" else find_up(m0)
     m, M = stand(m0, up)
-    sp = a.rib_spacing * 2 if len(a.rib_spacing) == 1 else a.rib_spacing
-    ang = a.rib_angle if len(a.rib_angle) == 2 else a.rib_angle * 2
-    if len(a.rib_angle) == 1:
-        sp = [sp[0], 0]                               # one angle means one set of ribs
-    cfg = {**core.DEFAULTS, "rib_spacing_1": sp[0], "rib_spacing_2": sp[1], "rib_angle_1": ang[0], "rib_angle_2": ang[1],
-           "rib_start_z": a.rib_start_z, "rib_end_z": a.rib_end_z,
-           "slit_width": a.slit, "rib_strip": a.rib_strip, "lightening_holes": not a.solid_ribs, "bridge_islands": not a.no_tie,
-           "top_layers": a.top_layers, "bottom_layers": a.bottom_layers, "seam_zigzag": a.seam_zigzag, "stagger_crossings": not a.no_stagger,
-           "hole_shape": a.hole_shape, "contact_length": a.contact_length, "one_sided_ribs": a.one_sided_ribs,
-           "rib_overhang_limit": a.rib_overhang_limit, "stringers_per_bay": a.stringers_per_bay, "stringer_height": a.stringer_height,
-           "stringer_zigzag": a.stringer_zigzag, "stringer_zigzag_width": a.stringer_zigzag_width,
-           "rib_return_coefficient": a.rib_return_coefficient, "stringer_position": a.stringer_position,
-           "stringer_direction": a.stringer_direction, "seam_side": a.seam_side}
+    cfg = config(a)
     n = int(round(m.extents[2] / a.layer_height))
     zs = (np.arange(n) + 0.5) * a.layer_height
     zs = zs[zs < m.extents[2]]
@@ -485,7 +490,7 @@ class Parser(argparse.ArgumentParser):
         raise BadInput(message)
 
 
-def main():
+def parser():
     p = Parser(description="Convert a solid wing or tail panel for spiral vase printing.", allow_abbrev=False)
     sub = p.add_subparsers(dest="cmd", required=True, parser_class=Parser)
     q = sub.add_parser("inspect", help="report size, holes and print direction")
@@ -494,27 +499,28 @@ def main():
     q.add_argument("input")
     q.add_argument("-o", "--output", help=".3mf or .stl (default: <input>_vase.3mf)")
     q.add_argument("--up", choices=["auto", *DIRS], default="auto", help="direction of the CAD model that points up in the print; write --up=-x for negatives. auto keeps a part that already stands on end the way it came in, and stands one lying down along its span, larger end on the bed")
-    q.add_argument("--rib-spacing", type=float, nargs="+", default=[35.0], metavar="MM", help="along the chord; one value for both sets, or two")
+    q.add_argument("--rib-spacing", type=float, nargs="+", default=[50.0], metavar="MM", help="along the chord; one value for both sets, or two")
     q.add_argument("--rib-angle", type=float, nargs="+", default=[45.0, -45.0], metavar="DEG", help="from the span; one value makes a single set")
-    q.add_argument("--rib-start-z", type=float, default=0.0, metavar="MM", help="height above the bed where the ribs begin, growing out of the skin at 45 degrees; 0 is the bed")
+    q.add_argument("--rib-start-z", type=float, default=0.0, metavar="MM", help="height above the bed where the ribs begin, growing out of the skin at --rib-overhang-limit; 0 is the bed")
     q.add_argument("--rib-end-z", type=float, default=0.0, metavar="MM", help="height above the bed where the ribs stop; 0 is the top")
     q.add_argument("--rib-strip", type=float, default=2.0, metavar="MM", help="rib kept along the skin beside the lightening holes")
     q.add_argument("--solid-ribs", action="store_true", help="no lightening holes")
     q.add_argument("--hole-shape", choices=["straight", "arc", "parabola"], default="straight", help="edge of the lightening holes; the upper side never leans past --rib-overhang-limit")
     q.add_argument("--rib-return-coefficient", type=float, default=0.5, metavar="C", help="how quickly a rib returns to the skin: a straight edge leans at C x 90 degrees, so 0.5 is 45 and 1 returns at once; arc and parabola holes are squeezed or stretched by the same amount; the upper side still keeps to --rib-overhang-limit")
-    q.add_argument("--rib-overhang-limit", type=float, default=45.0, metavar="DEG", help="degrees from vertical that a rib may lean out as it grows; 90 means no limit")
+    q.add_argument("--rib-overhang-limit", type=float, default=65.0, metavar="DEG", help="degrees from vertical that a rib may lean out as it grows; 90 means no limit")
     q.add_argument("--contact-length", type=float, default=3.0, metavar="MM", help="height around each crossing where the ribs stay full depth")
     q.add_argument("--one-sided-ribs", action="store_true", help="each rib grows from one skin and reaches across to the other")
-    q.add_argument("--stringers-per-bay", type=int, default=0, metavar="N", help="straight stiffeners along the span on both skins, in each gap between the lines where ribs cross; 0 is none")
-    q.add_argument("--stringer-height", type=float, default=2.0, metavar="MM", help="how far each stringer reaches in from the skin")
+    q.add_argument("--stringers-per-bay", type=int, default=1, metavar="N", help="straight stiffeners along the span on both skins, in each gap between the lines where ribs cross; 0 is none")
+    q.add_argument("--stringer-height", type=float, default=1.5, metavar="MM", help="how far each stringer reaches in from the skin")
     q.add_argument("--stringer-direction", choices=["span", "ribs"], default="span", help="span: stringers straight along the span; ribs: parallel to each set of ribs, crossing in the middle of each diamond")
-    q.add_argument("--stringer-position", choices=["bay", "intersection"], default="bay", help="bay: stringers centred between neighbouring rib crossings; intersection: in line with the crossings")
+    q.add_argument("--stringer-position", choices=["bay", "intersection"], default="intersection", help="bay: stringers centred between neighbouring rib crossings; intersection: in line with the crossings")
     q.add_argument("--stringer-zigzag", action="store_true", help="stringers weave from side to side like the spar seams")
     q.add_argument("--stringer-zigzag-width", type=float, default=2.0, metavar="MM", help="side to side width of the stringer zigzag, 0.6 mm up to the gap between stringers")
     q.add_argument("--seam-zigzag", type=float, default=0.25, metavar="PART", help="tube seams sweep side to side by this part of the hole width, up to 0.5; 0 keeps them straight")
     q.add_argument("--seam-side", choices=["nearest", "bottom", "top"], default="nearest", help="skin the spar holes and pockets open through: the one they sit nearest, or the bottom or top, found from the camber; one-sided ribs grow from it too")
     q.add_argument("--top-layers", type=int, default=3, metavar="N", help="close upward-facing ends with N layers; 0 leaves them open")
-    q.add_argument("--no-stagger", action="store_true", help="keep equal rib spacings exactly, so all ribs cross on the same layers")
+    q.add_argument("--stagger", action="store_true", help="widen the second of two equal rib spacings by up to 15%% so the ribs do not all cross on one layer")
+    q.add_argument("--no-stagger", action="store_true", help="keep equal rib spacings exactly (the default); overrides --stagger")
     q.add_argument("--no-tie", action="store_true", help="refuse a wing that splits into pieces instead of tying it together")
     q.add_argument("--layer-height", type=float, default=0.2, metavar="MM")
     q.add_argument("--line-width", type=float, default=0.45, metavar="MM")
@@ -529,9 +535,13 @@ def main():
     q.add_argument("-o", "--output")
     q.add_argument("--up", choices=list(DIRS), default="z")
     q.add_argument("--force", action="store_true", help="replace an existing PNG")
+    return p
+
+
+def main():
     code = 0
     try:
-        a = p.parse_args()
+        a = parser().parse_args()
         res = {"inspect": inspect, "convert": convert, "preview": preview}[a.cmd](a)
         code = 0 if res["ok"] else 2
     except core.Refuse as e:

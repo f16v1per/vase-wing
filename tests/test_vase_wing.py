@@ -20,6 +20,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import vase_convert as vc  # noqa: E402
 
+# The tests of particular settings were written against the defaults before 0.6.0, and keep them, so that changing a
+# default does not quietly change what they check. test_convert runs the converter with the current defaults.
+BASE = {**vc.core.DEFAULTS, "rib_spacing_1": 35.0, "rib_spacing_2": 35.0, "stringers_per_bay": 0, "stringer_height": 2.0,
+        "stringer_position": "bay", "rib_overhang_limit": 45.0, "stagger_crossings": True}
+
 
 def wing(span=30.0, chord=120.0):
     """Straight symmetrical wing with two spar holes, standing on end."""
@@ -58,7 +63,7 @@ def test_rib_height_range(_):
 
     def plan(**kw):
         rec = {}
-        out, notes = vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, **kw}, rec)
+        out, notes = vc.core.plan(S, zs, 0.42, {**BASE, **kw}, rec)
         rows = [r for (kind, _), v in rec["slits"].items() if kind == "rib" for r in v]
         return out, notes, rec, rows
 
@@ -92,7 +97,7 @@ def test_rib_shape_options(_):
 
     def plan(**kw):
         rec = {}
-        _, notes = vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "rib_spacing_1": 25, "rib_spacing_2": 25, **kw}, rec)
+        _, notes = vc.core.plan(S, zs, 0.42, {**BASE, "rib_spacing_1": 25, "rib_spacing_2": 25, **kw}, rec)
         ribs = {k: v for (kind, k), v in rec["slits"].items() if kind == "rib"}
         return rec, notes, ribs, sum(b - a - 1 for v in ribs.values() for _, _, a, b in v)
 
@@ -129,7 +134,7 @@ def test_stringers(_):
 
     def plan(**kw):
         rec = {}
-        _, notes = vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "rib_spacing_1": 25, "rib_spacing_2": 25, "stagger_crossings": False, **kw}, rec)
+        _, notes = vc.core.plan(S, zs, 0.42, {**BASE, "rib_spacing_1": 25, "rib_spacing_2": 25, "stagger_crossings": False, **kw}, rec)
         return rec, notes, {k: v for (kind, k), v in rec["slits"].items() if kind == "stringer"}
 
     _, _, none = plan()
@@ -181,7 +186,7 @@ def test_stringers_parallel_to_ribs(_):
     m, lh = wing(), 0.2
     zs = (np.arange(150) + 0.5) * lh
     S = vc.section(m, zs)
-    base = {**vc.core.DEFAULTS, "rib_spacing_1": 25, "rib_spacing_2": 25, "stagger_crossings": False,
+    base = {**BASE, "rib_spacing_1": 25, "rib_spacing_2": 25, "stagger_crossings": False,
             "stringers_per_bay": 1, "stringer_direction": "ribs"}
 
     def plan(**kw):
@@ -229,6 +234,34 @@ def test_presets_are_complete(_):
         for k, v in cfg.items():
             d = vc.core.DEFAULTS[k]
             assert type(v) is type(d) or (isinstance(d, (int, float)) and not isinstance(d, bool) and type(v) in (int, float)), (k, v)
+    # the converter command under each preset gives the same settings as its plugin configuration, whatever the defaults
+    commands = re.findall(r"```text\nuv run vase_convert.py (convert .*?)\n```", text)
+    assert len(commands) == len(blocks), (len(commands), len(blocks))
+    ignore = {"enabled", "bottom_layers"}
+    for cfg, cmd in zip(blocks, commands):
+        got = vc.config(vc.parser().parse_args(cmd.split()))
+        if cfg["stringers_per_bay"] == 0:
+            ignore_here = ignore | {k for k in cfg if k.startswith("stringer_")}
+        elif cfg["stringer_direction"] == "ribs":
+            ignore_here = ignore | {"stringer_position"}
+        else:
+            ignore_here = ignore
+        diff = {k: (cfg[k], got[k]) for k in cfg if k not in ignore_here and cfg[k] != got[k]}
+        assert not diff, (cmd, diff)
+
+
+def test_steep_rib_angles(_):
+    """Rib angles up to 89 degrees are planned, steeper ones refused."""
+    zs = (np.arange(60) + 0.5) * 0.2
+    S = vc.section(wing(span=12.0), zs)
+    vc.core.plan(S, zs, 0.42, {**BASE, "rib_angle_1": 75, "rib_angle_2": -75}, {})
+    for a in (89.5, -90):
+        try:
+            vc.core.plan(S, zs, 0.42, {**BASE, "rib_angle_1": a}, {})
+        except vc.core.Refuse as e:
+            assert "89" in str(e), e
+        else:
+            raise AssertionError(f"rib_angle_1 {a} was accepted")
 
 
 def test_rib_return_coefficient(_):
@@ -239,7 +272,7 @@ def test_rib_return_coefficient(_):
 
     def plan(**kw):
         rec = {}
-        vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "rib_spacing_1": 25, "rib_spacing_2": 25, **kw}, rec)
+        vc.core.plan(S, zs, 0.42, {**BASE, "rib_spacing_1": 25, "rib_spacing_2": 25, **kw}, rec)
         ribs = {k: v for (kind, k), v in rec["slits"].items() if kind == "rib"}
         return rec, ribs, sum(b - a - 1 for v in ribs.values() for _, _, a, b in v)
 
@@ -269,7 +302,7 @@ def test_rib_return_coefficient_curves(_):
 
     def plan(**kw):
         rec = {}
-        vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "rib_spacing_1": 25, "rib_spacing_2": 25, **kw}, rec)
+        vc.core.plan(S, zs, 0.42, {**BASE, "rib_spacing_1": 25, "rib_spacing_2": 25, **kw}, rec)
         ribs = {k: v for (kind, k), v in rec["slits"].items() if kind == "rib"}
         return rec, ribs, sum(b - a - 1 for v in ribs.values() for _, _, a, b in v)
 
@@ -292,7 +325,7 @@ def test_stringer_zigzag(_):
     m, lh = wing(), 0.2
     zs = (np.arange(150) + 0.5) * lh
     S = vc.section(m, zs)
-    base = {**vc.core.DEFAULTS, "rib_spacing_1": 25, "rib_spacing_2": 25, "stagger_crossings": False, "stringers_per_bay": 1}
+    base = {**BASE, "rib_spacing_1": 25, "rib_spacing_2": 25, "stagger_crossings": False, "stringers_per_bay": 1}
     for width in (1.0, 3.0):
         rec = {}
         _, notes = vc.core.plan(S, zs, 0.42, {**base, "stringer_zigzag": True, "stringer_zigzag_width": width}, rec)
@@ -330,7 +363,7 @@ def test_rib_overhang_limit_sets_growth(_):
     S = [vc.core.fill(solid)] * 40 + [solid] * 110
     for limit in (30, 45, 60):
         rec, rate, steps = {}, 0.2 * np.tan(np.radians(limit)), []
-        vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "rib_overhang_limit": limit}, rec)
+        vc.core.plan(S, zs, 0.42, {**BASE, "rib_overhang_limit": limit}, rec)
         for (kind, _), rows in rec["slits"].items():
             if kind == "rib":
                 d = {i: b - a for i, _, a, b in rows}
@@ -342,9 +375,9 @@ def test_seam_zigzag_is_capped(_):
     """seam_zigzag above 0.5 is used as 0.5, with a note."""
     zs = (np.arange(150) + 0.5) * 0.2
     S = vc.section(wing(), zs)
-    a, notes = vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "seam_zigzag": 0.99})
-    b, _ = vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "seam_zigzag": 0.5})
-    c, _ = vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "seam_zigzag": 0.25})
+    a, notes = vc.core.plan(S, zs, 0.42, {**BASE, "seam_zigzag": 0.99})
+    b, _ = vc.core.plan(S, zs, 0.42, {**BASE, "seam_zigzag": 0.5})
+    c, _ = vc.core.plan(S, zs, 0.42, {**BASE, "seam_zigzag": 0.25})
     assert any("0.5 was used" in n for n in notes) and all(p.equals(q) for p, q in zip(a, b))
     assert not all(p.equals(q) for p, q in zip(b, c))
 
@@ -370,7 +403,7 @@ def test_seam_side(_):
     turns = {}
     for side in ("nearest", "bottom", "top"):
         rec = {}
-        _, notes = vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "seam_side": side}, rec)
+        _, notes = vc.core.plan(S, zs, 0.42, {**BASE, "seam_side": side}, rec)
         turns[side] = rec["turn"]
         where = "top" if side == "top" else "bottom"
         assert any(f"open through the {where} skin" in n for n in notes), (side, notes)
@@ -378,18 +411,18 @@ def test_seam_side(_):
         solid, _ = vc.build(m, rec, zs, vc.core.DEFAULTS["slit_width"])
         assert not vc.check(solid, 0.2, 0.42, 0.004, rec["loose"])[2], side
     assert near(turns["bottom"], 0) and near(turns["top"], 180) and turns["nearest"] == turns["bottom"], turns
-    a, _ = vc.core.plan(S, zs, 0.42, dict(vc.core.DEFAULTS))
-    b, _ = vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "seam_side": "nearest"})
+    a, _ = vc.core.plan(S, zs, 0.42, dict(BASE))
+    b, _ = vc.core.plan(S, zs, 0.42, {**BASE, "seam_side": "nearest"})
     assert all(p.equals(q) for p, q in zip(a, b))
     flat = vc.section(wing(), zs)
     for side in ("bottom", "top"):
         try:
-            vc.core.plan(flat, zs, 0.42, {**vc.core.DEFAULTS, "seam_side": side})
+            vc.core.plan(flat, zs, 0.42, {**BASE, "seam_side": side})
             raise AssertionError("a symmetric section was given a " + side)
         except vc.core.Refuse as e:
             assert "symmetric" in str(e), e
     try:
-        vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "seam_side": "upper"})
+        vc.core.plan(S, zs, 0.42, {**BASE, "seam_side": "upper"})
         raise AssertionError("seam_side upper was accepted")
     except vc.core.Refuse as e:
         assert "nearest, bottom or top" in str(e), e
@@ -401,7 +434,7 @@ def test_stagger_is_capped(_):
 
     def spacings(chord, **kw):
         rec, lines = {}, {}
-        vc.core.plan(vc.section(wing(chord=chord), zs), zs, 0.42, {**vc.core.DEFAULTS, "top_layers": 0, "rib_spacing_1": 25, "rib_spacing_2": 25, **kw}, rec)
+        vc.core.plan(vc.section(wing(chord=chord), zs), zs, 0.42, {**BASE, "top_layers": 0, "rib_spacing_1": 25, "rib_spacing_2": 25, **kw}, rec)
         for (kind, k), rows in rec["slits"].items():
             if kind == "rib":
                 lines.setdefault(abs(k), []).extend((zs[r[0]], r[1]) for r in rows)
@@ -426,13 +459,13 @@ def test_empty_top_layer(_):
     zs = [0.1] + [0.28 + 0.16 * k for k in range(68)]
     S = vc.section(m, zs)
     assert S[-1].is_empty and not S[-2].is_empty
-    out, _ = vc.core.plan(S, zs, 0.42, dict(vc.core.DEFAULTS))
-    ref, _ = vc.core.plan(S[:-1], zs[:-1], 0.42, dict(vc.core.DEFAULTS))
+    out, _ = vc.core.plan(S, zs, 0.42, dict(BASE))
+    ref, _ = vc.core.plan(S[:-1], zs[:-1], 0.42, dict(BASE))
     assert len(out) == len(zs) and out[-1].is_empty
     assert all(a.equals(b) for a, b in zip(out, ref))
     S[20] = Polygon()
     try:
-        vc.core.plan(S, zs, 0.42, dict(vc.core.DEFAULTS))
+        vc.core.plan(S, zs, 0.42, dict(BASE))
         assert False, "a gap inside the wing must be refused"
     except vc.core.Refuse as e:
         assert "No material found at 3.3 mm" in str(e), e
@@ -444,7 +477,7 @@ def test_tabs_away_from_the_skin_are_tied(_):
     tabs = box(15, -1, 25, 1).union(box(85, -1, 95, 1))
     for y in (-20, 0):                                # the pocket opens through the lower skin, then the upper
         solid = vc.section(wing(), [15.0])[0].difference(box(45, y, 65, y + 20).intersection(box(0, -3, 120, 20) if y == 0 else box(0, -20, 120, 3)))
-        out, notes = vc.core.plan([solid] * 60 + [tabs] * 15, zs, 0.42, dict(vc.core.DEFAULTS))
+        out, notes = vc.core.plan([solid] * 60 + [tabs] * 15, zs, 0.42, dict(BASE))
         assert any("CUT OFF AFTER PRINTING" in t for t in notes), notes
         for g in out[60:]:
             line = g.buffer(-0.215, join_style=2)
@@ -459,7 +492,7 @@ def test_slot_behind_the_skin_is_kept(tmp):
     nose = solid.bounds[0]
     slotted = solid.difference(box(nose + 0.1, -0.05, nose + 8.1, 0.05))
     assert len(slotted.interiors) == 3
-    out, notes = vc.core.plan([slotted] * 40, zs, 0.42, dict(vc.core.DEFAULTS))
+    out, notes = vc.core.plan([slotted] * 40, zs, 0.42, dict(BASE))
     assert any("hairline slot" in t for t in notes), notes
     for g in out[3:]:
         line = g.buffer(-0.215, join_style=2)
@@ -480,7 +513,7 @@ def test_layers_start_clear_of_ribs(_):
     solid = vc.section(wing(), [15.0])[0]
     S = [scale(solid, 1 + 0.25 * i / 200, 1 + 0.25 * i / 200, origin=(60, 0)) for i in range(200)]
     rec = {}
-    out, notes = vc.core.plan(S, zs, 0.42, {**vc.core.DEFAULTS, "top_layers": 0}, rec)
+    out, notes = vc.core.plan(S, zs, 0.42, {**BASE, "top_layers": 0}, rec)
     assert any("clear of the ribs" in t for t in notes), notes
     ribs = {}
     for k, rows in rec["slits"].items():
@@ -503,7 +536,7 @@ def test_ribs_stay_clear_of_seams(_):
     """A rib running along a leg of a zigzag seam once shared its opening in the skin, or left a sliver beside it."""
     zs = (np.arange(200) + 0.5) * 0.2
     rec = {}
-    vc.core.plan([vc.section(wing(), [15.0])[0]] * 200, zs, 0.42, {**vc.core.DEFAULTS, "top_layers": 0}, rec)
+    vc.core.plan([vc.section(wing(), [15.0])[0]] * 200, zs, 0.42, {**BASE, "top_layers": 0}, rec)
     seams, near = {}, []
     for k, rows in rec["slits"].items():
         for i, x, y0, y1 in rows if k[0] != "rib" else []:
@@ -518,7 +551,7 @@ def test_small_tabs_are_closed(_):
     """Tabs smaller than 40 mm2 were once left open at the top."""
     zs = (np.arange(75) + 0.5) * 0.2
     tabs = box(15, -1, 25, 1).union(box(85, -1, 95, 1))
-    out, _ = vc.core.plan([vc.section(wing(), [15.0])[0]] * 60 + [tabs] * 15, zs, 0.42, {**vc.core.DEFAULTS, "top_layers": 3})
+    out, _ = vc.core.plan([vc.section(wing(), [15.0])[0]] * 60 + [tabs] * 15, zs, 0.42, {**BASE, "top_layers": 3})
     for i, g in enumerate(out[60:]):
         line = g.buffer(-0.215, join_style=2)
         assert line.geom_type == "Polygon" and not line.interiors
@@ -532,7 +565,7 @@ def test_pocket_floor_is_closed_around_a_tube(_):
     zs = (np.arange(90) + 0.5) * 0.2
     solid = vc.section(wing(chord=160.0), [15.0])[0]  # its spar holes are at x = 36 and 75
     pocket = box(24, -20, 50, 0).union(box(21, 0, 53, 5))
-    out, _ = vc.core.plan([solid] * 60 + [solid.difference(pocket)] * 30, zs, 0.42, {**vc.core.DEFAULTS, "top_layers": 3})
+    out, _ = vc.core.plan([solid] * 60 + [solid.difference(pocket)] * 30, zs, 0.42, {**BASE, "top_layers": 3})
     floor = solid.intersection(pocket).buffer(-0.3)
     for g in out[57:60]:
         line = max(vc.core.parts(g.buffer(-0.21, join_style=2)), key=lambda q: q.area).exterior
@@ -545,7 +578,7 @@ def test_ribs_reach_the_tubes(_):
     zs = (np.arange(300) + 0.5) * 0.2
     solid = vc.section(wing(), [15.0])[0]
     rec = {}
-    vc.core.plan([solid] * 300, zs, 0.42, {**vc.core.DEFAULTS, "top_layers": 0, "bottom_layers": 0}, rec)
+    vc.core.plan([solid] * 300, zs, 0.42, {**BASE, "top_layers": 0, "bottom_layers": 0}, rec)
     tubes = [Polygon(r) for r in rotate(solid, -rec["turn"], origin=(0, 0)).interiors]
     touch = []
     for k, rows in rec["slits"].items():

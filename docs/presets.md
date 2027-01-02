@@ -66,7 +66,7 @@ Plugin:
 Converter:
 
 ```text
-uv run vase_convert.py convert wing.stl -o wing_vase.3mf --slit 0.02 --rib-spacing 60 --hole-shape arc --rib-strip 1.5 --contact-length 2
+uv run vase_convert.py convert wing.stl -o wing_vase.3mf --slit 0.02 --rib-spacing 60 --stagger --hole-shape arc --rib-strip 1.5 --contact-length 2 --rib-overhang-limit 45 --stringers-per-bay 0
 ```
 
 ---
@@ -114,7 +114,7 @@ Plugin:
 Converter:
 
 ```text
-uv run vase_convert.py convert wing.stl -o wing_vase.3mf --slit 0.02 --rib-spacing 60 --hole-shape arc --contact-length 2 --stringers-per-bay 1 --stringer-height 1.5
+uv run vase_convert.py convert wing.stl -o wing_vase.3mf --slit 0.02 --rib-spacing 60 --stagger --hole-shape arc --contact-length 2 --rib-overhang-limit 45 --stringer-position bay
 ```
 
 ---
@@ -164,7 +164,7 @@ Plugin:
 Converter:
 
 ```text
-uv run vase_convert.py convert wing.stl -o wing_vase.3mf --slit 0.02 --rib-spacing 50 --stringers-per-bay 1 --stringer-direction ribs
+uv run vase_convert.py convert wing.stl -o wing_vase.3mf --slit 0.02 --stagger --rib-overhang-limit 45 --stringer-direction ribs --stringer-height 2
 ```
 
 ---
@@ -214,7 +214,7 @@ Plugin:
 Converter:
 
 ```text
-uv run vase_convert.py convert wing.stl -o wing_vase.3mf --slit 0.02 --rib-spacing 50 --rib-overhang-limit 65 --rib-return-coefficient 0.8 --stringers-per-bay 2 --stringer-position intersection
+uv run vase_convert.py convert wing.stl -o wing_vase.3mf --slit 0.02 --stagger --rib-return-coefficient 0.8 --stringers-per-bay 2 --stringer-height 2
 ```
 
 ---
@@ -264,7 +264,7 @@ Plugin:
 Converter:
 
 ```text
-uv run vase_convert.py convert wing.stl -o wing_vase.3mf --slit 0.02 --rib-spacing 50 --no-stagger --stringers-per-bay 5 --stringer-position intersection
+uv run vase_convert.py convert wing.stl -o wing_vase.3mf --slit 0.02 --rib-overhang-limit 45 --stringers-per-bay 5 --stringer-height 2
 ```
 
 ---
@@ -312,7 +312,7 @@ Plugin:
 Converter:
 
 ```text
-uv run vase_convert.py convert wing.stl -o wing_vase.3mf --slit 0.02 --rib-spacing 28 --contact-length 8 --rib-strip 3 --rib-return-coefficient 0.35 --stringers-per-bay 1 --stringer-zigzag --seam-zigzag 0.5
+uv run vase_convert.py convert wing.stl -o wing_vase.3mf --slit 0.02 --rib-spacing 28 --stagger --rib-strip 3 --contact-length 8 --rib-overhang-limit 45 --rib-return-coefficient 0.35 --stringer-height 2 --stringer-position bay --stringer-zigzag --seam-zigzag 0.5
 ```
 
 ---
@@ -362,5 +362,5 @@ Plugin:
 Converter:
 
 ```text
-uv run vase_convert.py convert wing.stl -o wing_vase.3mf --slit 0.02 --rib-spacing 30 --solid-ribs --stringers-per-bay 1 --stringer-direction ribs --stringer-height 3 --seam-zigzag 0.5 --top-layers 4
+uv run vase_convert.py convert wing.stl -o wing_vase.3mf --slit 0.02 --rib-spacing 30 --stagger --solid-ribs --rib-overhang-limit 45 --stringer-direction ribs --stringer-height 3 --seam-zigzag 0.5 --top-layers 4
 ```

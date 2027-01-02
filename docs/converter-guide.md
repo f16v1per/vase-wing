@@ -126,7 +126,7 @@ Add these to the `convert` command. Add `--force` as well to replace the file yo
 |---|---|
 | A lighter wing | `--rib-spacing 45` |
 | Closer ribs | `--rib-spacing 25` |
-| Equal spacing for both sets. By default the second is [up to 15% wider](plugin-guide.md#rib-spacing), to avoid weak lines | `--no-stagger` |
+| Second spacing [up to 15% wider](plugin-guide.md#rib-spacing) when both are equal, so the ribs do not all cross on one layer. Off by default | `--stagger` |
 | Ribs at other angles | `--rib-angle 30 -50` |
 | More rib along the skin | `--rib-strip 4` |
 | Ribs only between two heights in the print, in mm | `--rib-start-z 20 --rib-end-z 150` |

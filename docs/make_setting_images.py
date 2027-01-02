@@ -9,7 +9,9 @@
 
 Every picture comes from the same generated wing, so they can be compared. Run it again after changing the planner.
 """
+import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -393,19 +395,12 @@ def pictures():
                   note="Each stringer is a slit from the skin: the line runs in along one side and back out along the other")
     pair("stringer_height", (1, 4), stringer_layer, fmt=lambda v: f"{v:g} mm", stringers_per_bay=1)
 
-    # presets in docs/presets.md: only the settings that differ from the defaults
-    presets = {
-        "featherweight": dict(rib_spacing_1=60, rib_spacing_2=60, hole_shape="arc", rib_strip=1.5, contact_length=2),
-        "light-stringers": dict(rib_spacing_1=60, rib_spacing_2=60, hole_shape="arc", contact_length=2, stringers_per_bay=1, stringer_height=1.5),
-        "skin-grid": dict(rib_spacing_1=50, rib_spacing_2=50, stringer_direction="ribs", stringers_per_bay=1),
-        "columns": dict(rib_spacing_1=50, rib_spacing_2=50, rib_overhang_limit=65, rib_return_coefficient=0.8,
-                        stringer_position="intersection", stringers_per_bay=2),
-        "on-and-between": dict(rib_spacing_1=50, rib_spacing_2=50, stagger_crossings=False, stringers_per_bay=5, stringer_position="intersection"),
-        "reinforced": dict(rib_spacing_1=28, rib_spacing_2=28, contact_length=8, rib_strip=3, rib_return_coefficient=0.35,
-                           stringers_per_bay=1, stringer_zigzag=True, seam_zigzag=0.5),
-        "maximum": dict(rib_spacing_1=30, rib_spacing_2=30, lightening_holes=False, stringer_direction="ribs", stringers_per_bay=1,
-                        stringer_height=3, seam_zigzag=0.5, top_layers=4),
-    }
+    # presets in docs/presets.md: each section's full plugin configuration, so the pictures do not change with the defaults
+    presets = {}
+    for sec in re.split(r"(?m)^## ", (ROOT / "docs" / "presets.md").read_text(encoding="utf-8"))[1:]:
+        key = re.search(r"settings/preset-(.+?)\.png", sec).group(1)
+        cfg = json.loads(re.search(r"```json\n(.*?)```", sec, re.S).group(1))
+        presets[key] = {k: v for k, v in cfg.items() if k in core.DEFAULTS and k != "slit_width"}
     for key, kw in presets.items():
         P[f"preset-{key}"] = (lambda k, kw: lambda: layout(f"preset-{k}", k.replace("-", " ").capitalize(), *plan(**kw)[:2],
                                                            note="green: stringers   orange: ribs   blue: spar seams"))(key, kw)

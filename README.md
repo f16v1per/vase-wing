@@ -2,13 +2,15 @@
 
 # Vase Wing
 
+**[Open the online converter and viewer](https://f16v1per.github.io/vase-wing/)**: convert a wing in your browser, with nothing to install.
+
 Turns a solid 3D model of a wing into one that prints in **spiral vase mode**: one unbroken line per layer, with crossing ribs inside and tubes for the spars.
 
 You model an ordinary solid wing. Vase Wing cuts thin slits into it, so the single line of a vase print also draws the ribs, joins the spar holes and pockets to the skin, and closes the top. It checks every layer, and refuses the wing if any layer cannot be drawn as one line.
 
 ![Rib layout and nozzle paths of a converted wing](docs/preview.png)
 
-*Illustration only: a generated test wing with ribs every 25 mm along the chord. The default is now 35.*
+*Illustration only: a generated test wing with ribs every 25 mm along the chord. The default is now 50.*
 
 > **Experimental.** One wing has been printed, with an earlier version. See [What has been tested](#what-has-been-tested). Print a short piece first.
 
@@ -74,25 +76,25 @@ For the plugin, click **Configure** at the bottom of the **Others** tab. For the
 
 | What it changes | Plugin | Converter | Default |
 |---|---|---|---|
-| Distance between ribs along the chord, in mm. The gap between the ribs is this × cos(angle), so 24.7 mm at 35 and 45°. Larger is lighter | `rib_spacing_1`, `rib_spacing_2` | `--rib-spacing 35 35` | 35 for both sets |
-| Lean of the ribs from the span, up to 60°. For one set only (a / pattern), set `rib_spacing_2` to 0, or give one `--rib-angle` | `rib_angle_1`, `rib_angle_2` | `--rib-angle 45 -45` | 45 and -45 |
+| Distance between ribs along the chord, in mm. The gap between the ribs is this × cos(angle), so 35.4 mm at 50 and 45°. Larger is lighter | `rib_spacing_1`, `rib_spacing_2` | `--rib-spacing 50 50` | 50 for both sets |
+| Lean of the ribs from the span, up to 89°. For one set only (a / pattern), set `rib_spacing_2` to 0, or give one `--rib-angle` | `rib_angle_1`, `rib_angle_2` | `--rib-angle 45 -45` | 45 and -45 |
 | Heights where the ribs begin and stop, in mm above the bed. 0 and 0 run them the full height | `rib_start_z`, `rib_end_z` | `--rib-start-z`, `--rib-end-z` | 0, 0 |
 | Openings in the ribs, to save weight | `lightening_holes` | `--solid-ribs` turns them off | On |
 | Rib kept along the skin beside the openings, in mm | `rib_strip` | `--rib-strip` | 2 |
 | Shape of the openings: `straight`, `arc` or `parabola`. The upper side never leans past the overhang limit | `hole_shape` | `--hole-shape` | straight |
-| How far a rib may lean out as it grows, in degrees from vertical, up to 90 for no limit: the upper side of each opening, and ribs growing out of the skin | `rib_overhang_limit` | `--rib-overhang-limit` | 45 |
+| How far a rib may lean out as it grows, in degrees from vertical, up to 90 for no limit: the upper side of each opening, and ribs growing out of the skin | `rib_overhang_limit` | `--rib-overhang-limit` | 65 |
 | How quickly a rib returns to the skin after a crossing: a straight edge leans at this × 90°, so 0.5 is 45° and 1 is at once. Arc and parabola holes are squeezed or stretched by the same amount | `rib_return_coefficient` | `--rib-return-coefficient` | 0.5 |
 | Height around each crossing where the ribs stay full depth, in mm | `contact_length` | `--contact-length` | 3 |
 | Each rib grows from one skin and reaches across to the other, instead of two halves meeting in the middle | `one_sided_ribs` | `--one-sided-ribs` | Off |
-| Stringers: stiffeners along the span on both skins, in each bay between neighbouring rib crossings. 0 is none | `stringers_per_bay` | `--stringers-per-bay` | 0 |
+| Stringers: stiffeners along the span on both skins, in each bay between neighbouring rib crossings. 0 is none | `stringers_per_bay` | `--stringers-per-bay` | 1 |
 | Stringers straight along the span (`span`), or parallel to each set of ribs (`ribs`), where the two sets cross in the middle of each diamond | `stringer_direction` | `--stringer-direction` | span |
-| Stringers along the span centred between the rib crossings (`bay`), or in line with them (`intersection`) | `stringer_position` | `--stringer-position` | bay |
-| How far each stringer reaches in from the skin, in mm | `stringer_height` | `--stringer-height` | 2 |
+| Stringers along the span centred between the rib crossings (`bay`), or in line with them (`intersection`) | `stringer_position` | `--stringer-position` | intersection |
+| How far each stringer reaches in from the skin, in mm | `stringer_height` | `--stringer-height` | 1.5 |
 | Stringers weave from side to side like the spar seams, by this width in mm | `stringer_zigzag`, `stringer_zigzag_width` | `--stringer-zigzag`, `--stringer-zigzag-width` | Off, 2 |
 | Gap between the two lines of a rib, in mm. Smaller puts them closer together | `slit_width` | `--slit` | 0.02 in the plugin, 0.11 in the converter. **Recommended: 0.02**, which has worked well for the author |
 | How far spar hole seams weave from side to side, as a part of the hole's width, up to 0.5. The two seams of a hole weave a quarter wave apart. 0 is straight | `seam_zigzag` | `--seam-zigzag` | 0.25 |
 | Skin the spar holes open through: the one they sit `nearest`, or the `bottom` or `top`, found from the camber. Symmetric sections only take `nearest` | `seam_side` | `--seam-side` | nearest |
-| Keeping the ribs from all crossing on one layer, by widening the second spacing up to 15% when both are equal | `stagger_crossings` | `--no-stagger` turns it off | On |
+| Keeping the ribs from all crossing on one layer, by widening the second spacing up to 15% when both are equal | `stagger_crossings` | `--stagger` turns it on | Off |
 | Layers that close the top. 0 leaves it open | `top_layers` | `--top-layers` | 3 |
 | Solid layers at the bottom. Must match the slicer | `bottom_layers`, follows the slicer | `--bottom-layers` | 3 |
 | Tying separate pieces together with a strip that you cut off | `bridge_islands` | `--no-tie` turns it off | On |
@@ -143,6 +145,8 @@ It is not made for fuselages. A wing that splits into pieces near its end, such 
 **Version 0.5.1, stringers, stringers parallel to the ribs, and the rib return coefficient:** checked with the automatic tests and the converter on one generated wing. With the new settings at their defaults, stringers off and a coefficient of 0.5, the output is the same as 0.5.0. It has not been sliced or printed.
 
 **Version 0.5.2, seam side:** the spar holes and pockets can open through the bottom or top skin, found from the camber. Checked with the automatic tests on one generated cambered wing. With the default, nearest, the output is the same as 0.5.1, apart from a new note naming the skin. It has not been sliced or printed.
+
+**Version 0.6.0, new defaults, and rib angles up to 89°:** ribs every 50 mm in both sets, 1 stringer per bay in line with the crossings, 1.5 mm high, a rib overhang limit of 65°, and no staggering. The rib angle may now be up to 89°, where it was 60°. This follows good overhang results in the author's prints. The converter has `--stagger` to turn staggering back on. The presets keep their own settings. Checked with the automatic tests on generated wings. These defaults have not been sliced or printed together, and ribs steeper than 60° have not been sliced.
 
 **Version 0.5.3, return coefficient for arc and parabola holes:** `rib_return_coefficient` now squeezes or stretches curved holes as well as straight ones. Checked with the automatic tests on one generated wing. At the default, 0.5, the output is the same as 0.5.2. It has not been sliced or printed. The converter also keeps a part that already stands on end the way it came in, where it used to put the larger end on the bed. Turning a converted part over in the slicer printed its filled bottom layer as a false top.
 

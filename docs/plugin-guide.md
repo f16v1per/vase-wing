@@ -80,26 +80,26 @@ In the **Others** tab, under **Plugin Configuration**, click **Configure** (4 in
 | Setting | Default | What it does |
 |---|---|---|
 | `enabled` | true | Turns the plugin off without removing it |
-| `rib_spacing_1`, `rib_spacing_2` | 35, 35 | Distance between the ribs of each set along the chord, in mm. Larger is lighter. 0 turns a set off: one set alone makes a / pattern instead of an X, with solid ribs. The gap between the ribs themselves is smaller: see [Rib spacing](#rib-spacing) |
-| `rib_angle_1`, `rib_angle_2` | 45, -45 | Lean of each set from vertical, up to 60° either way |
+| `rib_spacing_1`, `rib_spacing_2` | 50, 50 | Distance between the ribs of each set along the chord, in mm. Larger is lighter. 0 turns a set off: one set alone makes a / pattern instead of an X, with solid ribs. The gap between the ribs themselves is smaller: see [Rib spacing](#rib-spacing) |
+| `rib_angle_1`, `rib_angle_2` | 45, -45 | Lean of each set from vertical, up to 89° either way. Steep ribs shift far from one layer to the next: check them in the preview |
 | `rib_start_z`, `rib_end_z` | 0, 0 | Heights above the bed, in mm, where the ribs begin and stop. 0 and 0 run them the full height. See [Ribs in only part of the wing](#ribs-in-only-part-of-the-wing) |
 | `lightening_holes` | true | Opens the ribs between crossings, which saves weight |
 | `rib_strip` | 2 | Rib kept along the skin beside those openings, in mm |
 | `hole_shape` | straight | Shape of each opening: `straight` (45° edges), `arc` or `parabola`. A curve runs from the full-depth zone at each crossing down to the strip halfway between them. Where its upper side would be steeper than `rib_overhang_limit`, it becomes a straight line |
-| `rib_overhang_limit` | 45 | How far a rib may lean out as it grows, in degrees from vertical. 90 means no limit, so curves keep their full shape on both sides and ribs may start at full depth. It sets the upper side of each opening, and how fast ribs grow out of the skin. Above 45 has not been printed |
+| `rib_overhang_limit` | 65 | How far a rib may lean out as it grows, in degrees from vertical. 90 means no limit, so curves keep their full shape on both sides and ribs may start at full depth. It sets the upper side of each opening, and how fast ribs grow out of the skin. Raised from 45 in 0.6.0, after steep overhangs printed well for the author |
 | `rib_return_coefficient` | 0.5 | How quickly a rib returns to the skin after a crossing. A straight edge leans at this × 90°: 0.5 is 45°, 1 is at once. Arc and parabola holes are squeezed or stretched by the same amount. The upper side still keeps to `rib_overhang_limit`. Not sliced or printed yet |
 | `contact_length` | 3 | Height around each crossing, in mm, where the ribs stay full depth. Larger is stiffer and heavier |
 | `one_sided_ribs` | false | Each rib grows from one skin, the one the spar holes open through (`seam_side`), and reaches across to touch the other. Past a hole in its way, the far skin gets its own half |
-| `stringers_per_bay` | 0 | Stringers in each bay between neighbouring rib crossings: stiffeners along the span on both skins. 0 is none. See [Stringers](settings.md#stringers). Not sliced or printed yet |
+| `stringers_per_bay` | 1 | Stringers in each bay between neighbouring rib crossings: stiffeners along the span on both skins. 0 is none. See [Stringers](settings.md#stringers). Not sliced or printed yet |
 | `stringer_direction` | span | `span` runs stringers straight along the span. `ribs` runs them parallel to each set of ribs, so the two sets cross in the middle of each diamond |
-| `stringer_position` | bay | Stringers along the span only: `bay` centres them between the rib crossings, `intersection` puts them in line with the crossings |
-| `stringer_height` | 2 | How far each stringer reaches in from the skin, in mm |
-| `stringer_zigzag` | false | Stringers weave from side to side like the spar seams, never leaning past `rib_overhang_limit`. Refused for stringers parallel to 45° ribs unless the limit is raised |
+| `stringer_position` | intersection | Stringers along the span only: `bay` centres them between the rib crossings, `intersection` puts them in line with the crossings |
+| `stringer_height` | 1.5 | How far each stringer reaches in from the skin, in mm |
+| `stringer_zigzag` | false | Stringers weave from side to side like the spar seams, never leaning past `rib_overhang_limit`. Refused for stringers parallel to 45° ribs if the limit is lowered to 45 |
 | `stringer_zigzag_width` | 2 | Side-to-side width of that zigzag, in mm |
 | `slit_width` | 0.02 | Distance between the two lines of a rib, in mm. Smaller puts them closer together |
 | `seam_zigzag` | 0.25 | How far the seam that joins a spar hole to the skin weaves from side to side, as a part of the hole's width, up to 0.5. The seams to the lower and upper skin weave a quarter wave apart. 0 keeps it straight |
 | `seam_side` | nearest | Skin the spar holes and pockets open through. `nearest`: the skin they sit closest to, the shortest seams. `bottom` or `top`: found from the camber, the side it bulges toward being the top. A symmetric section has no top or bottom, so only `nearest` works there. Not sliced or printed yet |
-| `stagger_crossings` | true | Widens the second spacing by up to 15% when both are equal, so the ribs do not all cross on one layer. See [Rib spacing](#rib-spacing) |
+| `stagger_crossings` | false | Widens the second spacing by up to 15% when both are equal, so the ribs do not all cross on one layer. See [Rib spacing](#rib-spacing) |
 | `top_layers` | 3 | Layers that close upward-facing ends. 0 leaves them open |
 | `bottom_layers` | 3 | Uses the slicer's own number of bottom layers. 0 turns off the fix that keeps layer starts away from the ribs |
 | `bridge_islands` | true | Ties separate pieces together with a strip that you cut off after printing |
@@ -110,11 +110,11 @@ The defaults are starting points that sliced correctly. They are not tested for 
 
 ### Rib spacing
 
-**Spacing is measured along the chord**, not square to the ribs. The gap between two parallel ribs is `spacing × cos(angle)`: at 45°, the default spacing of 35 gives a gap of 24.7 mm. For a gap of 25 mm at 45°, set the spacing to 35.36.
+**Spacing is measured along the chord**, not square to the ribs. The gap between two parallel ribs is `spacing × cos(angle)`: at 45°, the default spacing of 50 gives a gap of 35.4 mm. For a gap of 25 mm at 45°, set the spacing to 35.36.
 
-**The second set is wider by default.** If both spacings are equal, `stagger_crossings` widens the second: by 15% on chords up to about six spacings long, and by less on longer ones. With the defaults, that makes 35 mm up to 40.25 mm. The rows of crossings then slope instead of lying level. This is on purpose: if the rows are level, all the ribs cross on the same few layers, which printed as weak lines around the wing.
+**Staggering is off by default since 0.6.0.** With `stagger_crossings` on and both spacings equal, it widens the second: by 15% on chords up to about six spacings long, and by less on longer ones. At 50 mm, that makes up to 57.5 mm. The rows of crossings then slope instead of lying level. This is on purpose: if the rows are level, all the ribs cross on the same few layers, which printed as weak lines around the wing.
 
-For equal spacing and level rows, set `stagger_crossings` to `false`, and print a short test piece to check for weak lines. If you set two different spacings yourself, they are used as they are.
+The defaults keep equal spacing and level rows, so print a short test piece to check for weak lines, or set `stagger_crossings` to `true`. If you set two different spacings yourself, they are used as they are.
 
 ### Slits, tabs, and updates
 
