@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vase Wing</title>
+  <meta name="description" content="Turn a solid wing or tail panel into one that prints as a single line in spiral vase mode, with ribs and spar tubes. Runs in your browser.">
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+  <script>document.documentElement.dataset.theme = localStorage.getItem("vase-wing-theme") || "dark";</script>
+  <script type="importmap">
+    { "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <aside id="panel">
+    <header>
+      <h1><img src="icon.png" alt="" width="28" height="28"> Vase Wing<button id="theme" class="theme" type="button" title="Switch to the light theme" aria-label="Switch to the light theme">☀</button></h1>
+      <p class="sub">Solid wing panel in, single-line spiral vase wing out. Nothing leaves your computer.</p>
+    </header>
+
+    <label id="drop" tabindex="0">
+      <input id="file" type="file" accept=".stl,.3mf" hidden>
+      <strong>Open a wing</strong>
+      <span>Drop an STL or 3MF here, or click. One closed, solid panel in millimetres.</span>
+    </label>
+    <div id="part" class="part" hidden></div>
+
+    <div class="row preset">
+      <label for="preset">Preset</label>
+      <select id="preset"></select>
+    </div>
+    <div class="share">
+      <span class="label">Config</span>
+      <button type="button" id="copyorca" title="The OrcaSlicer plugin's configuration: paste it into its Configure box">Copy for OrcaSlicer</button>
+      <button type="button" id="copycmd" title="The matching vase_convert.py command">Copy command</button>
+      <button type="button" id="pastebtn" title="Paste an OrcaSlicer configuration or a vase_convert.py command">Paste…</button>
+    </div>
+    <div id="pastebox" class="pastebox" hidden>
+      <textarea id="pastetext" rows="6" placeholder='Paste the JSON from the OrcaSlicer plugin&#39;s Configure box, or a command such as:
+uv run vase_convert.py convert wing.stl --rib-spacing 50 --stringers-per-bay 1'></textarea>
+      <div class="pasteactions"><button type="button" id="pasteapply" class="primary small">Apply</button><button type="button" id="pastecancel">Cancel</button><span id="pastemsg"></span></div>
+    </div>
+    <form id="settings" autocomplete="off"></form>
+  </aside>
+
+  <main>
+    <nav id="tabs">
+      <button data-view="3d" class="on">3D</button>
+      <button data-view="relief">Relief</button>
+      <button data-view="layer">Layer</button>
+      <button data-view="side">Side view</button>
+      <span id="status" class="status">Open a wing to begin.</span>
+    </nav>
+
+    <section id="stage">
+      <div id="view3d" class="view on"></div>
+      <div id="viewrelief" class="view">
+        <div class="overlay">
+          <label>Skin <select id="reliefskin"><option value="top">Top</option><option value="bottom">Bottom</option></select></label>
+          <label>Height <select id="relieflift"><option value="1">true</option><option value="2">× 2</option><option value="4">× 4</option></select></label>
+          <div class="ramp"><span>0</span><i></i><span id="relieftop">mm</span></div>
+          <p>The inside of the skin, laid flat: how far ribs, stringers and tubes reach in from it. Contours every 1 mm.</p>
+        </div>
+      </div>
+      <div id="viewlayer" class="view"><canvas id="layercanvas"></canvas></div>
+      <div id="viewside" class="view"><canvas id="sidecanvas"></canvas><p class="legend">Dark: rib, tube wall or seam. Each row is a layer, bed at the bottom.</p></div>
+      <div id="empty" class="empty">
+        <h2>Print a wing in spiral vase mode</h2>
+        <p>Open a solid wing or tail panel. The page adds crossing ribs, joins spar tubes and pockets to the skin, and checks that every layer prints as one continuous line. Change any setting and the preview updates.</p>
+        <p class="small">Not for fuselages or parts that are already hollow. Export STEP files to STL or 3MF first.</p>
+      </div>
+    </section>
+
+    <div id="slider" class="slider" hidden>
+      <label for="height">Show up to</label>
+      <input id="height" type="range" min="0" max="1" step="1" value="1">
+      <output id="heightout"></output>
+      <label class="check" title="Draw only some layers, so the ribs read as a lattice">Layers <select id="every"><option value="1">all</option><option value="2">every 2nd</option><option value="5" selected>every 5th</option><option value="10">every 10th</option></select></label>
+      <label class="check" title="Off: a quick sketch of the ribs that follows every change at once. On: the real nozzle path, once the full plan has finished (several seconds)"><input id="exact" type="checkbox"> Exact paths</label>
+      <label class="check" title="Hide the half of the wing nearer the camera, to see the ribs inside"><input id="cutaway" type="checkbox" checked> Cut open</label>
+      <label class="check" title="Faint outline of the original part's skin"><input id="showmesh" type="checkbox" checked> Skin outline</label>
+    </div>
+
+    <section id="report">
+      <div class="actions">
+        <button id="export" class="primary" disabled>Convert and download</button>
+        <span id="summary"></span>
+      </div>
+      <ul id="notes"></ul>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

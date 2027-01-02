@@ -6,3 +6,5 @@ __pycache__/
 *.gcode
 *.lock
 vase mode test models/
+engine/target/
+web/test/node_modules/

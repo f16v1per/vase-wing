@@ -1,0 +1,1 @@
+{ "name": "vase-wing-web-test", "private": true, "type": "module", "dependencies": { "manifold-3d": "4.0.0" } }

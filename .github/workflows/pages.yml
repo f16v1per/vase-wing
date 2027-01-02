@@ -1,0 +1,55 @@
+name: pages
+# Build the Rust planner to WebAssembly and publish web/ to GitHub Pages.
+on:
+  push:
+    branches: [main]
+    paths: ["engine/**", "web/**", ".github/workflows/pages.yml"]
+  pull_request:
+    paths: ["engine/**", "web/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine
+      - run: cargo install wasm-pack --locked
+      - run: wasm-pack build --target web --release --out-dir ../web/pkg --no-typescript
+        working-directory: engine
+      - run: rm -f web/pkg/.gitignore web/pkg/package.json web/pkg/README.md
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # settings round trips for every preset; the wing export needs a wing, which is not in the repository
+      - run: npm ci || npm install
+        working-directory: web/test
+      - run: node e2e.mjs
+        working-directory: web/test
+      # the site without its tests
+      - run: rsync -a --exclude test --exclude package.json web/ _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
