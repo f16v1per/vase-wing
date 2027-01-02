@@ -563,6 +563,22 @@ def test_convert_rib_height_range(tmp):
     assert code == 2 and "--rib-start-z" in res["try"] and not (tmp / "bad.3mf").exists(), res
 
 
+def test_keeps_incoming_orientation(_):
+    """A part that stands on end stays the way it came, even with its larger end on top. One lying down is stood up,
+    larger end on the bed."""
+    m = wing(span=60.0)
+    m.vertices[:, :2] *= (0.7 + 0.3 * m.vertices[:, 2] / 60.0)[:, None]   # larger end on top
+    up, why = vc.find_up(m)
+    assert up == "z" and "as it came in" in why, (up, why)
+    flat = m.copy()
+    flat.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0]))   # span along x
+    up, why = vc.find_up(flat)
+    assert up in ("x", "-x") and "larger end" in why, (up, why)
+    s, _ = vc.stand(flat, up)
+    lo, hi = (vc.section(s, [z])[0].area for z in (1.0, s.extents[2] - 1.0))
+    assert lo > hi, (lo, hi)
+
+
 def test_refuses_lying_down(tmp):
     src, out = tmp / "wing.stl", tmp / "flat.3mf"
     wing(100).export(src)

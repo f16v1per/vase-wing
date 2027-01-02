@@ -7,7 +7,8 @@
 ## Use it when
 
 - The part is one closed, solid wing or tail panel, without modelled infill, ribs, or hollow skin.
-- It can print standing on end, with the span pointing up.
+- It can print standing on end, with the span pointing up. If it already stands on end, it is printed the way it came in.
+- Print the output the way the converter stands it. Turning it over in the slicer puts the filled bottom layer near the top, where it prints as a false top, and turns the rib overhangs upside down. To print the other end down, convert again with `--up`.
 
 Do not use it for fuselages, or for parts that are already hollow. STEP files must be exported to STL or 3MF first.
 
@@ -48,7 +49,7 @@ A 225 mm panel takes roughly 25 to 45 seconds to convert. `inspect` takes a few 
 | `--top-layers N` | 3 | 0 leaves the ends open. Close upward-facing ends with N layers of the same single line: the first runs skin to skin, then +45 and -45 degrees in turn. Holes stay open. 3 and 4 have been sliced, not printed. Use the slicer's layer height |
 | `--bottom-layers N` | 3 | Solid bottom layers the slicer will print. The last one is filled by the line itself, with a small loose patch at the wing's edge, so the slicer starts every later layer at that edge. Without it a start can ride along a rib and hop half way round the loop, which prints as a one-layer gap. The 3MF stores N. If the file is imported as geometry, or is an STL, set N in the slicer by hand. 0 turns this off |
 | `--no-stagger` | off | Keep equal rib spacings exactly. By default, if both are equal, the second is widened by up to 15% so the ribs do not all cross on one layer, which printed as a weak line |
-| `--up` | auto | CAD direction that points up in the print. Write negatives as `--up=-x` |
+| `--up` | auto | CAD direction that points up in the print. Write negatives as `--up=-x`. auto keeps a part that already stands on end the way it came in, even upside down. Only one lying down is stood up, larger end on the bed |
 | `--layer-height`, `--line-width` | 0.2, 0.45 | Match the slicer profile |
 | `--slit MM` | 0.11 | Gap between the two lines of a rib. 0.02 is recommended and has worked well for the author. It puts the lines closer together, but needs a slice gap closing radius of 0.004 or the ribs vanish. A 3MF stores that value, and Bambu Studio and OrcaSlicer use it if the file is opened as a project, not imported as geometry. For an STL, set it by hand |
 | `--original-coords` | off | Keep the CAD position, for checking fit in an assembly |

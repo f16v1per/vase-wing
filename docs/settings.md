@@ -471,7 +471,7 @@ These options change where the file goes or how it is read, not the shape of the
 
 | Option | Default | What it does |
 |---|---|---|
-| `--up` | auto | CAD direction that points up in the print: `x`, `y`, `z`, or a negative such as `--up=-x` |
+| `--up` | auto | CAD direction that points up in the print: `x`, `y`, `z`, or a negative such as `--up=-x`. auto keeps a part that already stands on end the way it came in, and stands one lying down along its span, larger end on the bed |
 | `--original-coords` | Off | Keep the CAD position instead of standing the part on the bed, to check the fit in an assembly |
 | `--density` | 1.24 g/cm³ (PLA) | Only for the weight estimate |
 | `--preview` | Off | Also save a PNG with the rib layout and three nozzle paths |
