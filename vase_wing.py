@@ -118,6 +118,71 @@ def column(g, x):
     return sorted(out)
 
 
+def _chains(P1, k1, P2, k2):
+    """Join one layer's segments into loops with numpy, the same loops _chains_walk finds: same start, direction and
+    order. Segment i runs from edge k1[i] at P1[i] to edge k2[i] at P2[i]. None unless every edge is in two segments."""
+    K = np.stack([k1, k2], 1).reshape(-1)             # in the order the walk meets them
+    P = np.stack([P1, P2], 1).reshape(-1, 2)
+    keys, e, count = np.unique(K, return_inverse=True, return_counts=True)
+    if (count != 2).any():
+        return None
+    n = len(keys)
+    occ = np.argsort(e, kind="stable").reshape(n, 2)  # both sightings of each edge, earlier first
+    pt = P[occ[:, 1]]                                 # the walk keeps the later one's point
+    rank = np.empty(n, dtype=np.int64)
+    rank[np.argsort(occ[:, 0], kind="stable")] = np.arange(n)
+    tri, E = occ // 2, e.reshape(-1, 2)
+    # A state is an edge and the segment the walk leaves it by: 2u for its earlier segment, 2u + 1 for its later one.
+    u = np.repeat(np.arange(n), 2)
+    side = np.tile([0, 1], n)
+    j = tri[u, side]
+    u2 = np.where(E[j, 0] == u, E[j, 1], E[j, 0])
+    nxt = 2 * u2 + (tri[u2, 0] == j)
+    steps = int(2 * n).bit_length() + 1
+    val = 2 * rank[u] + side                          # the walk starts each loop at its first-met edge, earlier segment
+    lo, jump = val, nxt
+    for _ in range(steps):
+        lo, jump = np.minimum(lo, lo[jump]), jump[jump]
+    keep = lo % 2 == 0                                # the direction the walk takes round each loop
+    start = keep & (val == lo)
+    idx = np.arange(2 * n)
+    d, jump = np.where(start, 0, 1), np.where(start, idx, nxt)
+    for _ in range(steps):
+        d, jump = d + d[jump], jump[jump]
+    s, lo, d = idx[keep], lo[keep], d[keep]
+    L = np.bincount(lo // 2, minlength=n)[lo // 2]
+    pos = np.where(d == 0, 0, L - d)
+    order = np.lexsort((pos, lo))
+    s, lo = s[order], lo[order]
+    cut = np.flatnonzero(np.diff(lo)) + 1
+    return [pt[q // 2] for q in np.split(s, cut) if len(q) > 2]
+
+
+def _chains_walk(P1, k1, P2, k2, z):
+    """Join one layer's segments into loops by walking them. For meshes _chains turns down."""
+    k1, k2 = k1.tolist(), k2.tolist()
+    link, pt = {}, {}
+    for i in range(len(k1)):
+        link.setdefault(k1[i], []).append((k2[i], i))
+        link.setdefault(k2[i], []).append((k1[i], i))
+        pt[k1[i]], pt[k2[i]] = P1[i], P2[i]
+    used, loops = set(), []
+    for start in link:
+        loop, k = [], start
+        while True:
+            nxt = next(((j, i) for j, i in link[k] if i not in used), None)
+            if nxt is None:
+                break
+            used.add(nxt[1])
+            loop.append(pt[k])
+            k = nxt[0]
+        if len(loop) > 2:
+            if k != start:
+                raise Refuse(f"The wing's mesh is not closed near {z:.1f} mm. Repair the model first.")
+            loops.append(loop)
+    return loops
+
+
 def slice_mesh(V, T, zs):
     """Cross-sections of a closed triangle mesh, following shared edges so loops always close."""
     _, first, inv = np.unique(np.round(V, 5), axis=0, return_index=True, return_inverse=True)
@@ -143,26 +208,10 @@ def slice_mesh(V, T, zs):
 
         P1, k1 = cross(a, b)
         P2, k2 = cross(a, c)
-        k1, k2 = k1.tolist(), k2.tolist()
-        link, pt = {}, {}
-        for i in range(len(t)):
-            link.setdefault(k1[i], []).append((k2[i], i))
-            link.setdefault(k2[i], []).append((k1[i], i))
-            pt[k1[i]], pt[k2[i]] = P1[i], P2[i]
-        used, loops = set(), []
-        for start in link:
-            loop, k = [], start
-            while True:
-                nxt = next(((j, i) for j, i in link[k] if i not in used), None)
-                if nxt is None:
-                    break
-                used.add(nxt[1])
-                loop.append(pt[k])
-                k = nxt[0]
-            if len(loop) > 2:
-                if k != start:
-                    raise Refuse(f"The wing's mesh is not closed near {z:.1f} mm. Repair the model first.")
-                loops.append(Polygon(loop).buffer(0))
+        chains = _chains(P1, k1, P2, k2)
+        if chains is None:
+            chains = _chains_walk(P1, k1, P2, k2, z)
+        loops = [Polygon(loop).buffer(0) for loop in chains]
         g = Polygon()
         for p in sorted(loops, key=lambda p: -p.area):
             g = g.symmetric_difference(p)
